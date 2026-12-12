@@ -36,6 +36,8 @@ services:
     restart: unless-stopped
     env_file: .env.prod
     environment:
+      DEBUG: "false"
+      PORTFOLIO_TINVEST_TOKEN: ""
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       DATABASE_URL: ""

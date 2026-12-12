@@ -74,13 +74,23 @@ const VALUES: { key: ValueKey; label: string; hint: string }[] = [
 ];
 
 /** Окна показа. «Вся» — от первого торгового дня, какой есть. */
-const RANGES: { key: string; label: string; years: number | null }[] = [
-  { key: '1y', label: '1 год', years: 1 },
-  { key: '3y', label: '3 года', years: 3 },
-  { key: '5y', label: '5 лет', years: 5 },
-  { key: '10y', label: '10 лет', years: 10 },
-  { key: 'all', label: 'Вся', years: null },
+const RANGES: { key: string; label: string; months: number | null }[] = [
+  { key: '1m', label: '1 мес.', months: 1 },
+  { key: '6m', label: '6 мес.', months: 6 },
+  { key: '1y', label: '1 год', months: 12 },
+  { key: '3y', label: '3 года', months: 36 },
+  { key: '5y', label: '5 лет', months: 60 },
+  { key: '10y', label: '10 лет', months: 120 },
+  { key: 'all', label: 'Вся', months: null },
 ];
+
+/** Вычитаем календарные месяцы. 31 марта → 28 или 29 февраля. */
+function monthsBefore(iso: string, months: number): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const targetMonth = month - 1 - months;
+  const lastDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
 
 /**
  * Сколько точек рисовать. Больше полутора тысяч линия не различает: соседние
@@ -91,6 +101,9 @@ const RANGES: { key: string; label: string; years: number | null }[] = [
 const MAX_POINTS = 1000;
 /** На телефоне поле в 360 пикселей — больше точек там глазу не различить. */
 const MAX_POINTS_PHONE = 450;
+
+// Цена и наложения используют одно поле построения.
+const PLOT_HEIGHT = { desktop: 420, phone: 300 };
 
 /**
  * Во сколько раз шкала множителя может превышать его же медиану.
@@ -195,10 +208,12 @@ const clientXOf = (e: unknown): number | null => {
   return typeof x === 'number' ? x : null;
 };
 
-/** Подпись даты на оси: год для длинных окон, месяц-год для коротких. */
-const axisDate = (iso: string, longRange: boolean) => {
-  const [y, m] = iso.split('-');
-  return longRange ? y : `${m}.${y.slice(2)}`;
+type DateScale = 'day' | 'month' | 'year';
+
+const axisDate = (iso: string, scale: DateScale) => {
+  const [y, m, d] = iso.split('-');
+  if (scale === 'day') return `${d}.${m}`;
+  return scale === 'year' ? y : `${m}.${y.slice(2)}`;
 };
 
 /**
@@ -213,7 +228,14 @@ const axisDate = (iso: string, longRange: boolean) => {
  * Поэтому берётся первая точка каждого периода: сколько подписей, столько и
  * делений, и повторяться нечему.
  */
-function periodTicks(points: PricePoint[], longRange: boolean): string[] {
+function periodTicks(points: PricePoint[], scale: DateScale): string[] {
+  if (scale === 'day') {
+    const count = Math.min(points.length, 5);
+    if (count < 2) return points.map((point) => point.date);
+    return Array.from({ length: count }, (_, i) =>
+      points[Math.round(i * (points.length - 1) / (count - 1))].date);
+  }
+  const longRange = scale === 'year';
   const seen = new Set<string>();
   const ticks: string[] = [];
   for (const point of points) {
@@ -434,18 +456,10 @@ function buildView(
     };
   });
 
-  const base = all;
-
-  const years = RANGES.find((r) => r.key === range)?.years ?? null;
-  let slice = base;
-  if (years !== null) {
-    const edge = new Date(base[base.length - 1].date);
-    edge.setFullYear(edge.getFullYear() - years);
-    const iso = edge.toISOString().slice(0, 10);
-    const cut = base.filter((p) => p.date >= iso);
-    // Окно шире имеющейся истории — показываем то, что есть, а не пустоту.
-    if (cut.length > 1) slice = cut;
-  }
+  const months = RANGES.find((r) => r.key === range)?.months ?? null;
+  const scale: DateScale = months === 1 ? 'day' : (months ?? Infinity) >= 36 ? 'year' : 'month';
+  const since = months === null ? null : monthsBefore(all[all.length - 1].date, months);
+  const slice = since === null ? all : all.filter((p) => p.date >= since);
 
   const prices = slice.map((p) => p.price);
   const average = prices.reduce((a, b) => a + b, 0) / prices.length;
@@ -472,11 +486,11 @@ function buildView(
     change: slice[0].price > 0
       ? (slice[slice.length - 1].price - slice[0].price) / slice[0].price
       : null,
-    ticks: periodTicks(points, (years ?? 99) >= 3),
+    ticks: periodTicks(points, scale),
     // Затенение считается по прореженным точкам: границы отрезков должны
     // совпадать с категориями оси, иначе recharts их не нарисует.
     traps: trapRuns(points),
-    longRange: (years ?? 99) >= 3,
+    dateScale: scale,
     thinned: step > 1,
   };
 }
@@ -664,7 +678,7 @@ const OverlayLayer = React.memo(function OverlayLayer({
 }) {
   return (
     <div className="pc-layer" aria-hidden>
-      <ResponsiveContainer width="100%" height={isPhone ? 300 : 320}>
+      <ResponsiveContainer width="100%" height={isPhone ? PLOT_HEIGHT.phone : PLOT_HEIGHT.desktop}>
         <ComposedChart
           data={points}
           margin={isPhone ? { top: 12, right: 0, bottom: 0, left: 0 } : { top: 16, right: 44, bottom: 4, left: 4 }}
@@ -831,12 +845,13 @@ const MainChart = React.memo(function MainChart({
   // Даты на телефоне — через одну, если их много, и не у самого левого края:
   // поле там начинается от края экрана, и подпись «2022» обрезалась пополам.
   const edge = view.points.length * 0.06;
-  const phoneDateTicks = (view.ticks.length > 5 ? view.ticks.filter((_, i) => i % 2 === 1) : view.ticks)
-    .filter((d) => view.points.findIndex((p) => p.date === d) >= edge);
+  const phoneDateTicks = view.points.length === 1 ? view.ticks
+    : (view.ticks.length > 5 ? view.ticks.filter((_, i) => i % 2 === 1) : view.ticks)
+      .filter((d) => view.points.findIndex((p) => p.date === d) >= edge);
   const phoneTicks = phoneTicksOf(view);
   const fmt = pct ? pctText : edgeLabel;
   return (
-        <ResponsiveContainer width="100%" height={isPhone ? 300 : 320}>
+        <ResponsiveContainer width="100%" height={isPhone ? PLOT_HEIGHT.phone : PLOT_HEIGHT.desktop}>
           <ComposedChart
             data={view.points}
             margin={isPhone
@@ -891,7 +906,7 @@ const MainChart = React.memo(function MainChart({
               dataKey="date"
               tick={{ fill: colors.axis, fontSize: 11 }}
               ticks={isPhone ? phoneDateTicks : view.ticks}
-              tickFormatter={(v: string) => axisDate(v, view.longRange)}
+              tickFormatter={(v: string) => axisDate(v, view.dateScale)}
               interval={0}
               minTickGap={0}
               stroke={colors.grid}

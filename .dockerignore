@@ -4,6 +4,15 @@
 .env
 .env.*
 **/.env
+**/.env.*
+/data/
+frontend/src/local-page.local.tsx
+frontend/src/pages/PortfolioPage.*
+frontend/src/portfolio/
+frontend/public/portfolio-logos/
+backend/app/routers/portfolio_router.py
+backend/app/services/portfolio/
+backend/tests/test_portfolio.py
 backups/
 plans/
 docs/

@@ -21,6 +21,15 @@ __pycache__/
 
 # Локальные копии логотипов компаний (чужие товарные знаки — не в гит)
 /data/
+# Расширение для локального запуска сайта.
+/frontend/src/localPage.ts
+/frontend/src/local-page.local.tsx
+/frontend/src/pages/PortfolioPage.*
+/frontend/src/portfolio/
+/frontend/public/portfolio-logos/
+/backend/app/routers/portfolio_router.py
+/backend/app/services/portfolio/
+/backend/tests/test_portfolio.py
 # Хранилище PDF отчётов на сервере (наполняет scripts/sync_report_files.py).
 /report-files/
 # Журнал запросов веб-сервера (IP посетителей) — только на сервере.
