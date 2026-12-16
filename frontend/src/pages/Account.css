@@ -1,8 +1,8 @@
 /* Аккаунт — ведомость: строки через тонкие линии, без карточек и плашек. */
 
 .acc {
-  --ax-accent: #e7b84a;
-  --ax-accent-ink: #15120a;
+  --ax-accent: var(--brand-button);
+  --ax-accent-ink: var(--brand-ink);
   width: 100%;
   max-width: 720px;
   box-sizing: border-box;

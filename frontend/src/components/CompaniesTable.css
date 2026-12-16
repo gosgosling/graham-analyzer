@@ -4,14 +4,13 @@
 .ct-wrap { margin-top: 18px; }
 .ct-scroll { overflow-x: auto; }
 .ct-table {
-  --ct-accent: #c58a12;
+  --ct-accent: var(--brand-accent);
   width: 100%;
   min-width: 1180px;
   border-collapse: collapse;
   font-size: 16px;
   color: var(--color-text-primary);
 }
-:root[data-theme='dark'] .ct-table { --ct-accent: #e7b84a; }
 
 .ct-table thead tr { border-bottom: 1px solid var(--color-border-strong); }
 .ct-table tbody tr { border-bottom: 1px solid var(--color-border-default); }

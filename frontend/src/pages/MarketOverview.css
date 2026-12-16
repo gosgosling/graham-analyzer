@@ -4,7 +4,7 @@
 
 .mo {
   --mo-rule: var(--color-text-primary);
-  --mo-accent: #c58a12;
+  --mo-accent: var(--brand-accent);
   max-width: 1440px;
   width: 100%;
   box-sizing: border-box;
@@ -15,7 +15,6 @@
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
 }
-[data-theme='dark'] .mo { --mo-accent: #e7b84a; }
 
 .mo-state { padding: 24px 0; color: var(--color-text-tertiary); }
 

@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
 
+from app.routers import branding_router
 from app.routers import valuation_router, screen_router, companies_router, securities_router, reports_router, dividends_router, prices_router, compare_router
 from app.routers import multipliers_router, market_router, bonds_router, admin_router, logos_router, dev_sync_router
 from app.routers import mass_parse_router, disclosure_router, holdings_router, auth_router, pages_router, dump_import_router
@@ -87,6 +88,7 @@ app.include_router(multipliers_router.router)
 app.include_router(market_router.router)
 app.include_router(bonds_router.router)
 app.include_router(admin_router.router)
+app.include_router(branding_router.router)
 app.include_router(dev_sync_router.router)
 app.include_router(dump_import_router.router)
 app.include_router(mass_parse_router.router)

@@ -18,7 +18,12 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 /** Реально применённая тема — всегда конкретное значение. */
 export type ResolvedTheme = 'light' | 'dark';
 
+export type Palette = 'gold' | 'blue';
+const PALETTE_KEY = 'graham-analyzer:palette';
+
 interface ThemeContextValue {
+  palette: Palette;
+  setPalette: (palette: Palette) => void;
   /** Что выбрал пользователь. */
   mode: ThemeMode;
   /** Что реально применено сейчас (с учётом системной темы при mode='auto'). */
@@ -58,6 +63,15 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
+  const [palette, setPalette] = useState<Palette>(() => {
+    try { return localStorage.getItem(PALETTE_KEY) === 'blue' ? 'blue' : 'gold'; }
+    catch { return 'gold'; }
+  });
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    try { localStorage.setItem(PALETTE_KEY, palette); } catch { /* private browsing */ }
+  }, [palette]);
+
   const [mode, setModeState] = useState<ThemeMode>(() => readStoredMode());
   const [resolved, setResolved] = useState<ResolvedTheme>(() =>
     resolveMode(readStoredMode()),
@@ -105,8 +119,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, []);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ mode, resolved, setMode, toggle }),
-    [mode, resolved, setMode, toggle],
+    () => ({ palette, setPalette, mode, resolved, setMode, toggle }),
+    [palette, setPalette, mode, resolved, setMode, toggle],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

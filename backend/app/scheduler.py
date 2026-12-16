@@ -5,9 +5,10 @@
   1. Каждые 5 минут — текущие цены из T-Invest (что брокер не дал — с
      Мосбиржи). Пишутся только изменившиеся цены.
   2. Ежедневно в 19:00 МСК (UTC+3) — докачать пропущенные исторические цены
-     из MOEX, ставку, ОФЗ, индексы и прочие дневные данные.
+     из MOEX, ставку, ОФЗ и прочие дневные данные.
   3. При старте сервера — сразу проверить и закрыть пробелы в ценах.
   4. Раз в минуту — прогреть кэш расчётов, если данные изменились.
+  5. При старте, утром и вечером — докачать закрытия индексов.
 """
 
 import logging
@@ -69,11 +70,6 @@ def _daily_price_update() -> None:
         if filled:
             logger.info("Кривая ОФЗ: докачано %d дней за месяц", filled)
 
-        # Индексы для раздела «Рынок»: IMOEX, MCFTR, RGBI — по запросу на индекс.
-        from app.services.market.index_service import refresh_all as refresh_indices
-
-        logger.info("Индексы обновлены: %d строк", refresh_indices(db))
-
         # Выпуск акций по реестру Мосбиржи — для текущей капитализации.
         from app.services.market.issue_size_service import refresh_all as refresh_issue_sizes
 
@@ -111,6 +107,17 @@ def _daily_price_update() -> None:
         logger.error("Ошибка в ежедневном обновлении цен: %s", e)
     finally:
         db.close()
+
+
+def _refresh_indices() -> None:
+    """Закрытия публикуются с задержкой, а локальный сервер не всегда запущен вечером."""
+    from app.services.market.index_service import refresh_all
+
+    try:
+        with SessionLocal() as db:
+            logger.info("Индексы обновлены: %d строк", refresh_all(db))
+    except Exception:
+        logger.exception("Не удалось обновить индексы")
 
 
 def _intraday_prices() -> None:
@@ -171,6 +178,18 @@ def start_scheduler() -> None:
         CronTrigger(hour=19, minute=0, timezone="Europe/Moscow"),
         id="daily_price_update",
         replace_existing=True,
+    )
+
+    # Независимо от загрузки акций: повторяем утром для поздних публикаций.
+    _scheduler.add_job(
+        _refresh_indices,
+        CronTrigger(hour="8,19,23", minute=15, timezone="Europe/Moscow"),
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=15),
+        id="refresh_indices",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
     )
 
     # Текущие цены — каждые 5 минут, первый раз через 10 секунд после старта.

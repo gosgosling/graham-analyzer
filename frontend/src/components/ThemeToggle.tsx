@@ -2,64 +2,71 @@ import React from 'react';
 import { useTheme, ThemeMode } from '../contexts/ThemeContext';
 import './ThemeToggle.css';
 
-interface Option {
-  key: ThemeMode;
-  label: string;
-  icon: string;
-  ariaLabel: string;
-}
-
-const OPTIONS: Option[] = [
-  { key: 'light', label: 'Светлая', icon: '☀', ariaLabel: 'Светлая тема' },
-  { key: 'auto',  label: 'Авто',     icon: '⊙', ariaLabel: 'Авто-тема (по системе)' },
-  { key: 'dark',  label: 'Тёмная',   icon: '☾', ariaLabel: 'Тёмная тема' },
+const modes: { key: ThemeMode; label: string; icon: string }[] = [
+  { key: 'light', label: 'Светлая', icon: '☀' },
+  { key: 'auto', label: 'Авто', icon: '⊙' },
+  { key: 'dark', label: 'Тёмная', icon: '☾' },
 ];
 
-/**
- * `compact` — одна кнопка для шапки: показывает нынешнюю тему и по нажатию
- * переходит к следующей (светлая → тёмная → по системе).
- */
-const ThemeToggle: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  const { mode, setMode } = useTheme();
-
-  if (compact) {
-    const index = OPTIONS.findIndex((o) => o.key === mode);
-    const current = OPTIONS[index >= 0 ? index : 0];
-    const order: ThemeMode[] = ['light', 'dark', 'auto'];
-    const next = OPTIONS.find((o) => o.key === order[(order.indexOf(current.key) + 1) % order.length])!;
-    return (
-      <button
-        type="button"
-        className="theme-toggle-compact"
-        onClick={() => setMode(next.key)}
-        title={`Тема: ${current.label.toLowerCase()}. Нажмите — ${next.label.toLowerCase()}`}
-        aria-label={`${current.ariaLabel}. Переключить на: ${next.ariaLabel.toLowerCase()}`}
-      >
-        <span aria-hidden>{current.icon}</span>
-      </button>
-    );
-  }
-
+export default function ThemeToggle() {
+  const { mode, setMode, palette, setPalette } = useTheme();
   return (
-    <div className="theme-toggle" role="radiogroup" aria-label="Тема оформления">
-      {OPTIONS.map((opt) => (
-        <button
-          key={opt.key}
-          type="button"
-          role="radio"
-          aria-checked={mode === opt.key}
-          aria-label={opt.ariaLabel}
-          className={`theme-toggle-option${mode === opt.key ? ' is-active' : ''}`}
-          onClick={() => setMode(opt.key)}
-        >
-          <span className="theme-toggle-icon" aria-hidden>
-            {opt.icon}
-          </span>
-          <span className="theme-toggle-label">{opt.label}</span>
-        </button>
-      ))}
+    <div className="theme-settings">
+      <div role="group" aria-label="Режим">
+        {modes.map(({ key, label }) => (
+          <button key={key} type="button" aria-pressed={mode === key}
+            title={key === 'auto' ? 'По настройкам системы' : undefined}
+            onClick={() => setMode(key)}>{label}</button>
+        ))}
+      </div>
+      <div role="group" aria-label="Палитра">
+        <button type="button" aria-pressed={palette === 'gold'} onClick={() => setPalette('gold')}>Классика</button>
+        <button type="button" aria-pressed={palette === 'blue'} onClick={() => setPalette('blue')}>Сапфир</button>
+      </div>
     </div>
   );
-};
+}
 
-export default ThemeToggle;
+export function ThemeMenu() {
+  const { mode } = useTheme();
+  const [open, setOpen] = React.useState(false);
+  const root = React.useRef<HTMLDivElement>(null);
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const id = React.useId();
+
+  React.useEffect(() => {
+    if (!open) return;
+    function outside(e: Event) {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <div className="theme-picker" ref={root}>
+      <button ref={trigger} type="button" className="theme-toggle-compact"
+        aria-label="Тема оформления" title="Тема оформления" aria-expanded={open}
+        aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        {modes.find(item => item.key === mode)?.icon}
+      </button>
+      {open && (
+        <div className="theme-popover" id={id}>
+          <ThemeToggle />
+        </div>
+      )}
+    </div>
+  );
+}

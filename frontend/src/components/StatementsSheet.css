@@ -1,8 +1,7 @@
 /* «Отчётность» — первоисточник: ровные колонки чисел, группы с засечками,
    без подсветки и плашек. */
 
-.st { --st-accent: #c58a12; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
-[data-theme='dark'] .st { --st-accent: #e7b84a; }
+.st { --st-accent: var(--brand-accent); color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 
 .st-controls { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; margin-bottom: 12px; }
 .st-seg { display: inline-flex; gap: 18px; }

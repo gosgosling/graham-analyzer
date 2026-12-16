@@ -39,6 +39,7 @@
     <script>
       (function () {
         try {
+          document.documentElement.dataset.palette = localStorage.getItem('graham-analyzer:palette') === 'blue' ? 'blue' : 'gold';
           var key = 'graham-analyzer:theme';
           var stored = localStorage.getItem(key);
           var resolved;

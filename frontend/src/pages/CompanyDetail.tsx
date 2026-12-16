@@ -1,3 +1,4 @@
+import { BrandWatermark } from "../components/BrandMark";
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
@@ -540,6 +541,7 @@ const CompanyDetail: React.FC = () => {
     <div className="company-detail-container cd-page">
       <section className="cd-card cd-head" ref={headRef}>
         <div className="cd-head-top">
+          <BrandWatermark />
           <div className="cd-identity">
             <button onClick={() => navigate('/companies')} className="cd-back" type="button">
               ← Все компании

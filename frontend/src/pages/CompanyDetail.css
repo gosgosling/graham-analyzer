@@ -1886,8 +1886,7 @@
 
 /* ── Переключатели — текстом с подчёркиванием, а не «пилюлями» ── */
 
-.cd-page { --cd-accent: #c58a12; }
-[data-theme='dark'] .cd-page { --cd-accent: #e7b84a; }
+.cd-page { --cd-accent: var(--brand-accent); }
 
 .cd-page .pc-ranges { gap: 18px; }
 .cd-page .pc-btn,
@@ -1946,7 +1945,7 @@
   font-weight: 400;
   color: var(--color-warning-strong);
 }
-[data-theme='dark'] .cd-page .reports-unverified-pill { color: #e7b84a; }
+[data-theme='dark'] .cd-page .reports-unverified-pill { color: var(--brand-accent); }
 
 /* Боковые поля страницы — 14px: таблица по годам в строках занимает
    ~1320px и должна влезать уже на экране 1366px. */

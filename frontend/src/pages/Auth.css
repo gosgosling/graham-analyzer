@@ -1,8 +1,8 @@
 /* Вход и регистрация: экран пополам, как на биржах. Без карточек и плашек. */
 
 .ax {
-  --ax-accent: #e7b84a;
-  --ax-accent-ink: #15120a;
+  --ax-accent: var(--brand-button);
+  --ax-accent-ink: var(--brand-ink);
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

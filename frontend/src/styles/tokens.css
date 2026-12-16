@@ -664,3 +664,29 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Палитра независима от светлого/тёмного режима. */
+:root {
+  --brand-accent: #c58a12;
+  --brand-bright: #f7cc71;
+  --brand-solid: #bd7e0f;
+  --brand-button: #e7b84a;
+  --brand-ink: #15120a;
+}
+:root[data-theme="dark"] { --brand-accent: #e7b84a; }
+:root[data-palette="blue"] {
+  --brand-accent: #2563eb;
+  --brand-bright: #63bbff;
+  --brand-solid: #1264ff;
+  --brand-button: #2563eb;
+  --brand-ink: #fff;
+}
+:root[data-palette="blue"][data-theme="dark"] {
+  --brand-accent: #60a5fa;
+  --color-bg-base: #091222;
+  --color-bg-canvas: #0b1426;
+  --color-bg-input: #0b1426;
+  --color-bg-surface: #111d31;
+  --color-bg-elevated: #17253b;
+  --color-bg-overlay: #1c2b43;
+}

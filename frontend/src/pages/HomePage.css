@@ -19,8 +19,8 @@
   flex-direction: column;
   color: var(--color-text-primary);
 }
+[data-theme='dark'] .hp, [data-palette='blue'] .hp { --hp-accent: var(--brand-accent); }
 [data-theme='dark'] .hp {
-  --hp-accent: #e7b84a;
   --hp-below: var(--color-success-text);
   --hp-above: var(--color-error-text);
 }

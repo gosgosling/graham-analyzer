@@ -6,7 +6,7 @@ import { fetchMarketOverview } from '../services/market.api';
 import { AUTH_KEY, AuthMe, errorText, useAuth } from '../hooks/useAdmin';
 import { safeNext } from '../utils/safeNext';
 import { MIN_PASSWORD, passwordScore } from '../utils/passwordScore';
-import { ScalesIcon } from '../components/BrandMark';
+import { BrandMark, BrandWatermark } from '../components/BrandMark';
 import { ConsentText } from './LegalPages';
 import { goal, GOALS } from '../components/Metrika';
 import './Auth.css';
@@ -49,7 +49,8 @@ function AuthShell({ tabs, title, children }: { tabs?: 'login' | 'register'; tit
   return (
     <div className="ax">
       <aside className="ax-side">
-        <Link to="/companies" className="ax-brand"><ScalesIcon />Graham Analyzer</Link>
+        <BrandWatermark />
+        <Link to="/companies" className="ax-brand"><BrandMark /><span>Graham<br />Analyzer</span></Link>
         <figure className="ax-quote">
           <blockquote>«В краткосрочной перспективе рынок — машина для голосования, в долгосрочной — весы».</blockquote>
           <figcaption>Бенджамин Грэм</figcaption>
@@ -58,7 +59,7 @@ function AuthShell({ tabs, title, children }: { tabs?: 'login' | 'register'; tit
       </aside>
       <main className="ax-main">
         <div className="ax-box">
-          <Link to="/companies" className="ax-brand ax-brand--mobile"><ScalesIcon />Graham Analyzer</Link>
+          <Link to="/companies" className="ax-brand ax-brand--mobile"><BrandMark /><span>Graham<br />Analyzer</span></Link>
           {tabs ? (
             <nav className="ax-tabs" aria-label="Вход или регистрация">
               <Link to={`/login${keep}`} className={tabs === 'login' ? 'is-on' : ''} aria-current={tabs === 'login' ? 'page' : undefined}>Вход</Link>

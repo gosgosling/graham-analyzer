@@ -1,3 +1,4 @@
+from app.models.branding import SiteBranding
 from app.models.company import Company
 from app.models.corporate_event import CorporateEvent
 from app.models.financial_report import FinancialReport
@@ -19,6 +20,7 @@ from app.models.disclosure import (
 )
 
 __all__ = [
+    "SiteBranding",
     "Company",
     "CorporateEvent",
     "FinancialReport",

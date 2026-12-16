@@ -40,10 +40,11 @@ import { useTheme } from './contexts/ThemeContext';
  * белого» в тёмной теме.
  */
 function ThemedAntDConfig({ children }: { children: React.ReactNode }) {
-  const { resolved } = useTheme();
+  const { resolved, palette } = useTheme();
 
   const config = useMemo(() => {
     const isDark = resolved === 'dark';
+    const blue = palette === 'blue';
     return {
       algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: {
@@ -56,10 +57,10 @@ function ThemedAntDConfig({ children }: { children: React.ReactNode }) {
         colorSuccess: isDark ? '#34d399' : '#16a34a',
         colorWarning: isDark ? '#fbbf24' : '#d97706',
         colorError:   isDark ? '#f87171' : '#dc2626',
-        colorBgBase:      isDark ? '#11161d' : '#ffffff',
-        colorBgContainer: isDark ? '#171c25' : '#ffffff',
-        colorBgElevated:  isDark ? '#222937' : '#ffffff',
-        colorBgLayout:    isDark ? '#0e1217' : '#f6f8fb',
+        colorBgBase:      isDark ? (blue ? '#0b1426' : '#11161d') : '#ffffff',
+        colorBgContainer: isDark ? (blue ? '#111d31' : '#171c25') : '#ffffff',
+        colorBgElevated:  isDark ? (blue ? '#1c2b43' : '#222937') : '#ffffff',
+        colorBgLayout:    isDark ? (blue ? '#091222' : '#0e1217') : '#f6f8fb',
         colorTextBase:    isDark ? '#e6e9ef' : '#1e293b',
         colorBorder:      isDark ? 'rgba(255,255,255,0.10)' : '#e3e9ef',
         colorBorderSecondary: isDark ? 'rgba(255,255,255,0.06)' : '#eef2f6',
@@ -68,7 +69,7 @@ function ThemedAntDConfig({ children }: { children: React.ReactNode }) {
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, 'Helvetica Neue', sans-serif",
       },
     };
-  }, [resolved]);
+  }, [resolved, palette]);
 
   return (
     <ConfigProvider locale={ruRU} theme={config}>

@@ -480,8 +480,7 @@
   white-space: nowrap;
 }
 .sc-switch button:hover { color: var(--color-text-primary); }
-.sc-switch button.is-on { color: var(--color-text-primary); border-bottom-color: var(--sc-accent, #c58a12); }
-:root[data-theme="dark"] .sc-switch button.is-on { border-bottom-color: #e7b84a; }
+.sc-switch button.is-on { color: var(--color-text-primary); border-bottom-color: var(--sc-accent, var(--brand-accent)); }
 .sc-switch-gap { flex: 1; }
 
 /* ── Сито ───────────────────────────────────────────────────────────────── */
@@ -505,7 +504,7 @@
 .sc-left s { display: block; text-decoration: none; color: var(--color-error); font-size: 13px; }
 .sc-step--total .sc-req b { font-weight: 600; }
 .sc-step--end .sc-req b, .sc-step--end .sc-left { color: var(--color-warning-strong); font-weight: 600; }
-:root[data-theme="dark"] .sc-step--end .sc-req b, :root[data-theme="dark"] .sc-step--end .sc-left { color: #e7b84a; }
+:root[data-theme="dark"] .sc-step--end .sc-req b, :root[data-theme="dark"] .sc-step--end .sc-left { color: var(--brand-accent); }
 .sc-step--end .sc-left { font-size: 22px; }
 .sc-mid {
   padding: 12px 0 10px 34px;
@@ -552,7 +551,7 @@
 .sc-why { color: var(--color-text-secondary); line-height: 1.45; }
 .sc-miss b { font-family: var(--font-mono); font-weight: 500; color: var(--color-error); }
 .sc-miss b.sc-near { color: var(--color-warning-strong); }
-:root[data-theme="dark"] .sc-miss b.sc-near { color: #e7b84a; }
+:root[data-theme="dark"] .sc-miss b.sc-near { color: var(--brand-accent); }
 .sc-miss-unknown { font-style: normal; color: var(--color-text-tertiary); }
 .sc-thr { color: var(--color-text-tertiary); }
 
@@ -746,7 +745,7 @@
    Бледная двойная — колонку можно сортировать; при наведении темнее;
    одинарная цветная и линия под заголовком — по ней отсортировано. */
 .ms-table { --ms-sort-accent: #b07a0e; }
-[data-theme='dark'] .ms-table { --ms-sort-accent: #e7b84a; }
+[data-theme='dark'] .ms-table, [data-palette='blue'] .ms-table { --ms-sort-accent: var(--brand-accent); }
 .ms-table thead th.ms-sortable { padding: 0; cursor: pointer; }
 /* Кнопка без своего позиционирования: стрелка встаёт в угол ячейки
    (у неё position: sticky), и у коротких заголовков — на той же высоте. */

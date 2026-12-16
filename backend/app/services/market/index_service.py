@@ -14,6 +14,7 @@ from typing import Optional
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.market_index import MarketIndexValue
 from app.utils.moex_client import _moex_get
 
@@ -25,11 +26,13 @@ _URL = "https://iss.moex.com/iss/history/engines/stock/markets/index/securities/
 # реинвестированы, налог не вычтен) и индекс гособлигаций с доходностью.
 CODES = ("IMOEX", "MCFTR", "RGBI")
 FIRST_DAY = date(2013, 1, 1)
+CASH_INDEX = "RUSFARIND"
+CASH_INDEX_FIRST_DAY = date(2025, 1, 31)
 
 
 def fetch(code: str, since: date) -> list[tuple]:
     """(дата, закрытие, доходность, дюрация) с `since` до сегодня."""
-    rows: list[tuple] = []
+    rows: dict[date, tuple] = {}
     start = 0
     while True:
         try:
@@ -45,17 +48,24 @@ def fetch(code: str, since: date) -> list[tuple]:
             logger.warning("Индекс %s с %s не загрузился: %s", code, since, exc)
             break
         data = block.get("data", [])
-        for day, close, yld, duration in data:
+        columns = block.get("columns", [])
+        if not data or not {"TRADEDATE", "CLOSE"}.issubset(columns):
+            break
+        for values in data:
+            row = dict(zip(columns, values))
+            day, close = row["TRADEDATE"], row["CLOSE"]
+            yld, duration = row.get("YIELD"), row.get("DURATION")
             if close is None:
                 continue
-            rows.append((
-                date.fromisoformat(day), float(close),
+            day = date.fromisoformat(day)
+            rows[day] = (
+                day, float(close),
                 float(yld) if yld else None, int(duration) if duration else None,
-            ))
+            )
         if len(data) < 100:
             break
         start += len(data)
-    return rows
+    return list(rows.values())
 
 
 def store(db: Session, code: str, rows: list[tuple]) -> int:
@@ -81,13 +91,15 @@ def store(db: Session, code: str, rows: list[tuple]) -> int:
 def refresh(db: Session, code: str) -> int:
     """Докачивает индекс с последнего известного дня (с запасом в неделю)."""
     last = db.query(func.max(MarketIndexValue.date)).filter(MarketIndexValue.code == code).scalar()
-    since = FIRST_DAY if last is None else last - timedelta(days=7)
+    first = CASH_INDEX_FIRST_DAY if code == CASH_INDEX else FIRST_DAY
+    since = first if last is None else max(first, last - timedelta(days=7))
     return store(db, code, fetch(code, since))
 
 
 def refresh_all(db: Session) -> int:
     total = 0
-    for code in CODES:
+    codes = (*CODES, CASH_INDEX) if settings.DEBUG else CODES
+    for code in codes:
         total += refresh(db, code)
     return total
 

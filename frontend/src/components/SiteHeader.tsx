@@ -3,8 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCompanies } from '../services';
 import type { Company } from '../types';
-import ThemeToggle from './ThemeToggle';
-import { ScalesIcon } from './BrandMark';
+import { ThemeMenu } from './ThemeToggle';
+import { BrandMark } from './BrandMark';
 import { AUTH_PATHS } from '../utils/passwordScore';
 import { AUTH_KEY, AuthMe, AuthUser, useAuth } from '../hooks/useAdmin';
 import { api } from '../services/companies.api';
@@ -303,7 +303,7 @@ export default function SiteHeader() {
     <header className={`sh${hidden ? ' sh--hidden' : ''}`} ref={headerRef}>
       <div className="sh-row">
         <Link to="/" className="sh-brand" aria-label="Graham Analyzer — на главную">
-          <ScalesIcon />
+          <BrandMark />
           <span className="sh-brand-text">
             <span className="sh-name">Graham Analyzer</span>
             <span className="sh-tagline">рынок голосует, весы взвешивают</span>
@@ -317,7 +317,7 @@ export default function SiteHeader() {
                 strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </button>
           )}
-          <ThemeToggle compact />
+          <ThemeMenu />
           {user && user.role === 'admin' && (
             <Link to="/admin" className={`sh-admin${active === 'admin' ? ' is-on' : ''}`}>Админ</Link>
           )}

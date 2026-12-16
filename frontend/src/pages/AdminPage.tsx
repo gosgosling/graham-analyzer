@@ -1,3 +1,4 @@
+import { BrandSettings } from '../components/BrandMark';
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/companies.api';
@@ -80,6 +81,8 @@ export default function AdminPage() {
           ))}
         </div>
       </section>
+
+      <BrandSettings />
 
       <DevSyncPanel />
 
