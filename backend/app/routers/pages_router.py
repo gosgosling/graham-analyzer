@@ -27,6 +27,7 @@ Caddy отдаёт файлы сборки сам, а всё остальное 
 from __future__ import annotations
 
 import html
+import json
 import logging
 import os
 import re
@@ -49,8 +50,8 @@ router = APIRouter(include_in_schema=False)
 
 SITE_NAME = "Graham Analyzer"
 DEFAULT_DESCRIPTION = (
-    "Стоимость российских акций по методу Грэма и Додда — из отчётов МСФО за много лет, "
-    "без прогнозов аналитиков и без рекомендаций."
+    "Graham Analyzer помогает оценить российские акции по отчётам МСФО. "
+    "Сравните цену на Мосбирже с опорной стоимостью, проверьте прибыль, долг и дивиденды по годам."
 )
 INDEX_URL = os.getenv("WEB_INDEX_URL", "http://web:8080/index.html")
 INDEX_TTL = 60.0
@@ -60,17 +61,18 @@ _index: tuple[float, str] | None = None
 
 # Разделы, которые показываются всем и стоят в карте сайта.
 PUBLIC = {
-    "": ("Оценка российских акций по Грэму", DEFAULT_DESCRIPTION),
+    "": ("Анализ и оценка российских акций по методу Грэма", DEFAULT_DESCRIPTION),
+    "about": ("О проекте и методологии", "Как Graham Analyzer оценивает акции, откуда берёт отчёты, котировки и доходность ОФЗ и как проверить расчёт."),
     "companies": ("Российские акции: оценка по отчётам МСФО", "Российские компании с отчётностью МСФО за много лет: цена, опорная стоимость по Грэму, дивиденды и мультипликаторы."),
     "screen": ("Скринер акций по Грэму", "Требования Грэма к защитному и активному инвестору: какие российские компании проходят отбор и чего не хватило остальным."),
     "market": ("Рынок акций РФ: P/E и доходность против ОФЗ", "P/E российского рынка за двадцать лет и сколько акции зарабатывают против облигаций."),
     "economy": ("Экономика", "Бюджет, госдолг, ФНБ, инфляция, ставка, курс и настроения людей — и снимок на любую дату: что было с рынком и компаниями тогда."),
-    "calendar": ("Календарь отчётности", "Когда российские компании публикуют МСФО и чьи цифры уже обновились."),
-    "valuation": ("Как считается стоимость", "Метод Грэма и Додда по шагам: от средней прибыли до запаса прочности."),
+    "calendar": ("Календарь отчётности МСФО российских компаний", "Когда российские компании публикуют МСФО и чьи цифры уже обновились."),
+    "valuation": ("Как оценить стоимость акции по методу Грэма", "Метод Грэма и Додда по шагам: от средней прибыли до запаса прочности."),
     "thresholds": ("Отраслевые пороги скринера", "Почему у нефтяника и ритейлера свои пороги ликвидности, P/E и P/B, как они пересчитаны от чисел Грэма и где мы отошли от книги."),
-    "compare": ("Сравнение компаний", "Российские компании рядом: оценка, рентабельность, долг и дивиденды."),
-    "privacy": ("Политика конфиденциальности", DEFAULT_DESCRIPTION),
-    "consent": ("Согласие на обработку данных", DEFAULT_DESCRIPTION),
+    "compare": ("Сравнение российских акций по мультипликаторам и дивидендам", "Российские компании рядом: оценка, рентабельность, долг и дивиденды."),
+    "privacy": ("Политика конфиденциальности", "Какие данные обрабатывает Graham Analyzer, как они хранятся и как связаться с оператором."),
+    "consent": ("Согласие на обработку данных", "Условия обработки персональных данных при регистрации в Graham Analyzer."),
 }
 # Существуют, но в поиске им делать нечего.
 PRIVATE = {
@@ -79,7 +81,7 @@ PRIVATE = {
     "account": "Кабинет", "admin": "Админ", "securities": "Бумаги", "bonds": "Облигации",
     "mass-parse": "Разбор отчётов", "disclosure": "Раскрытие",
 }
-SITEMAP_SECTIONS = ("", "companies", "screen", "market", "economy", "calendar", "valuation", "thresholds")
+SITEMAP_SECTIONS = ("", "companies", "screen", "market", "economy", "calendar", "valuation", "thresholds", "compare", "about")
 
 
 @dataclass
@@ -157,14 +159,14 @@ def _company_page(db: Session, company: Company) -> Page:
         lines.append(figures)
     lines.append("Отчётность МСФО за много лет, оценка по методу Грэма и Додда, дивиденды и мультипликаторы.")
     # Описание для превью — короче: цена против опорной и мультипликаторы.
-    description = " ".join(lines[:3]) if len(lines) > 2 else " ".join(lines)
+    description = f"{name} ({company.ticker}). " + " ".join(lines[:2])
     peers = _peers(db, company)
     return Page(
         title=f"{name} ({company.ticker}): оценка по Грэму, P/E, дивиденды",
         description=description,
         heading=f"{name} ({company.ticker})",
         lines=lines,
-        links=peers + [("/companies", "Все компании"), ("/screen", "Скринер акций по Грэму")],
+        links=peers + [("/valuation", PUBLIC["valuation"][0]), ("/companies", "Все компании"), ("/screen", "Скринер акций по Грэму")],
     )
 
 
@@ -272,6 +274,21 @@ def resolve(db: Session, path: str) -> Page:
         return _screen_page(db)
     if head == "economy":
         return _economy_page(db)
+    if head in ("", "about", "companies"):
+        title, description = PUBLIC[head]
+        lines = [description]
+        links = [("/" + key, PUBLIC[key][0]) for key in SITEMAP_SECTIONS if key and key != head]
+        if head == "companies":
+            rows = db.query(Company.id, Company.name, Company.ticker).order_by(Company.ticker)
+            links.extend((f"/company/{cid}", f"{name} ({ticker})") for cid, name, ticker in rows)
+        elif head == "about":
+            lines.extend([
+                "Мы сопоставляем цену на Московской бирже с оценкой по многолетней прибыли компании.",
+                "В карточке можно проверить исходные отчёты МСФО, период расчёта и влияние доходности ОФЗ.",
+                "По вопросам о данных и расчётах пишите на info@graham-analyzer.ru.",
+            ])
+        return Page(title=title, description=description, heading=title if head else SITE_NAME + " — " + title,
+                    lines=lines, links=links)
     if head in PUBLIC:
         title, description = PUBLIC[head]
         return Page(title=title, description=description, heading=title, lines=[description])
@@ -312,8 +329,11 @@ def _base_url(request: Request) -> str:
 def render(index: str, page: Page, url: str, base: str) -> str:
     esc = html.escape
     title = page.title if page.title == SITE_NAME else f"{page.title} — {SITE_NAME}"
+    home = url == base + "/" and page.title == PUBLIC[""][0]
+    if home:
+        title = f"{SITE_NAME} — {page.title}"
     head = [
-        f'<meta property="og:title" content="{esc(page.title)}" />',
+        f'<meta property="og:title" content="{esc(title if home else page.title)}" />',
         f'<meta property="og:description" content="{esc(page.description)}" />',
         '<meta property="og:type" content="website" />',
         f'<meta property="og:site_name" content="{SITE_NAME}" />',
@@ -323,10 +343,25 @@ def render(index: str, page: Page, url: str, base: str) -> str:
         '<meta name="twitter:card" content="summary" />',
         f'<link rel="canonical" href="{esc(url)}" />',
     ]
+    if home and not page.noindex:
+        publisher = url + "#organization"
+        graph = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {"@type": "WebSite", "@id": url + "#website", "name": SITE_NAME,
+                 "url": url, "inLanguage": "ru", "description": page.description,
+                 "publisher": {"@id": publisher}},
+                {"@type": "Organization", "@id": publisher, "name": SITE_NAME,
+                 "url": url, "logo": url + "logo512.png", "email": "info@graham-analyzer.ru",
+                 "sameAs": ["https://t.me/graham_analyzer", "https://github.com/gosgosling/graham-analyzer"]},
+            ],
+        }
+        payload = json.dumps(graph, ensure_ascii=False).replace("<", r"\u003c")
+        head.append(f'<script type="application/ld+json">{payload}</script>')
     if page.noindex:
         head.append('<meta name="robots" content="noindex" />')
 
-    out = re.sub(r"<title>.*?</title>", f"<title>{esc(title)}</title>", index, count=1, flags=re.S)
+    out = re.sub(r"<title>.*?</title>", lambda _: f"<title>{esc(title)}</title>", index, count=1, flags=re.S)
     out = re.sub(r'(<meta\s+name="description"\s+content=")[^"]*(")',
                  lambda m: m.group(1) + esc(page.description) + m.group(2), out, count=1)
     out = out.replace("</head>", "\n".join(head) + "\n</head>", 1)

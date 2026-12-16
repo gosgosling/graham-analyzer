@@ -1,25 +1,18 @@
 import React, { useEffect, useMemo } from 'react';
-import DumpImport from './pages/DumpImport';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme as antdTheme } from 'antd';
 import ruRU from 'antd/locale/ru_RU';
 import './App.css';
-import SecuritiesList from './pages/SecuritiesList';
 import CompaniesList from './pages/CompaniesList';
+import AboutPage from './pages/AboutPage';
 import HomePage from './pages/HomePage';
 import CompanyDetail from './pages/CompanyDetail';
-import CompanyReportsMatrix from './pages/CompanyReportsMatrix';
-import BondsList from './pages/BondsList';
-import BondDetail from './pages/BondDetail';
-import MassParse from './pages/MassParse';
 import ReportCalendar from './pages/ReportCalendar';
-import DisclosureCoverage from './pages/DisclosureCoverage';
 import MarketMultiple from './pages/MarketMultiple';
 import ThresholdsPage from './pages/ThresholdsPage';
 import MarketScreen from './pages/MarketScreen';
 import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
-import AdminPage from './pages/AdminPage';
 import AdminOnly from './components/AdminOnly';
 import './pages/AdminPage.css';
 import MarketOverview from './pages/MarketOverview';
@@ -101,6 +94,15 @@ function Chrome({ children }: { children: React.ReactNode }) {
   );
 }
 
+const DumpImport = React.lazy(() => import('./pages/DumpImport'));
+const SecuritiesList = React.lazy(() => import('./pages/SecuritiesList'));
+const CompanyReportsMatrix = React.lazy(() => import('./pages/CompanyReportsMatrix'));
+const BondsList = React.lazy(() => import('./pages/BondsList'));
+const BondDetail = React.lazy(() => import('./pages/BondDetail'));
+const MassParse = React.lazy(() => import('./pages/MassParse'));
+const DisclosureCoverage = React.lazy(() => import('./pages/DisclosureCoverage'));
+const AdminPage = React.lazy(() => import('./pages/AdminPage'));
+
 function App() {
   return (
     <ThemedAntDConfig>
@@ -109,10 +111,12 @@ function App() {
         <RouteTitle />
         <Metrika />
         <Chrome>
+          <React.Suspense fallback={<p role="status">Загружаем раздел…</p>}>
           <Routes>
             {/* Главная — что это за сайт и куда идти; справочник бумаг
                 Мосбиржи — служебный и живёт на /securities. */}
             <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/securities" element={<AdminOnly><SecuritiesList /></AdminOnly>} />
             <Route path="/companies" element={<CompaniesList />} />
             <Route path="/company/:companyId" element={<CompanyDetail />} />
@@ -140,6 +144,7 @@ function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/consent" element={<ConsentPage />} />
           </Routes>
+          </React.Suspense>
         </Chrome>
       </Router>
     </ThemedAntDConfig>

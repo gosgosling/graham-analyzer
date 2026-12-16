@@ -14,15 +14,16 @@ import { useLocation } from 'react-router-dom';
 const SITE = 'Graham Analyzer';
 
 const SECTIONS: Record<string, string> = {
-  '/': 'Оценка российских акций по Грэму',
+  '/': 'Анализ и оценка российских акций по методу Грэма',
+  '/about': 'О проекте и методологии',
   '/companies': 'Российские акции: оценка по отчётам МСФО',
   '/screen': 'Скринер акций по Грэму',
   '/market': 'Рынок акций РФ: P/E и доходность против ОФЗ',
   '/economy': 'Экономика России: бюджет, долг, инфляция',
-  '/calendar': 'Календарь отчётности',
-  '/valuation': 'Как считается стоимость',
+  '/calendar': 'Календарь отчётности МСФО российских компаний',
+  '/valuation': 'Как оценить стоимость акции по методу Грэма',
   '/thresholds': 'Отраслевые пороги скринера',
-  '/compare': 'Сравнение компаний',
+  '/compare': 'Сравнение российских акций по мультипликаторам и дивидендам',
   '/login': 'Вход',
   '/register': 'Регистрация',
   '/account': 'Кабинет',
@@ -33,7 +34,7 @@ const SECTIONS: Record<string, string> = {
 };
 
 export function setPageTitle(title: string | null | undefined) {
-  document.title = title ? `${title} — ${SITE}` : SITE;
+  document.title = title === SECTIONS['/'] ? `${SITE} — ${title}` : title ? `${title} — ${SITE}` : SITE;
 }
 
 /** Своя страница задаёт заголовок сама: карточка компании — по её названию. */
@@ -48,7 +49,8 @@ export function RouteTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
     if (pathname.startsWith('/company/')) return;
-    setPageTitle(SECTIONS[pathname.replace(/\/+$/, '') || '/'] ?? null);
+    const section = pathname.replace(/\/+$/, '') || '/';
+    setPageTitle(SECTIONS[section]);
   }, [pathname]);
   return null;
 }

@@ -148,18 +148,17 @@ export default function HomePage() {
   return (
     <div className="hp">
       <section className="hp-hero">
-        <p className="hp-kicker hp-desk">Добро пожаловать</p>
+        <p className="hp-kicker hp-desk">Российские акции</p>
         <h1>
           <span className="hp-desk">Узнайте, дорого или дёшево стоит акция — по отчётам компании</span>
           <span className="hp-mob">Дорого или дёшево стоит акция?</span>
         </h1>
         <p className="hp-lede">
           <span className="hp-desk">
-            Сайт берёт отчёты МСФО компании за много лет и считает, сколько она стоит по методу Бенджамина
-            Грэма. Потом сравнивает с ценой на бирже. Вы сразу видите: цена ниже расчёта или выше — и откуда
-            взято каждое число.
+            Graham Analyzer оценивает российские акции по методу Бенджамина Грэма. Для каждой компании
+            можно сравнить цену на Мосбирже с оценкой по отчётам МСФО за несколько лет и проверить каждое число.
           </span>
-          <span className="hp-mob">Считаем по отчётам компании за много лет и сравниваем с ценой на бирже.</span>
+          <span className="hp-mob">Graham Analyzer сравнивает цену на Мосбирже с оценкой по отчётам МСФО за несколько лет.</span>
         </p>
         <div className="hp-search"><CompanySearch /></div>
         <ul className="hp-checks hp-desk">

@@ -37,3 +37,34 @@ def test_dump_import_deep_link_is_private_and_known():
     assert page.title == "Импорт из дампа"
     assert page.noindex
     assert resolve(None, "admin/unknown").status == 404
+
+
+def test_home_brand_and_public_links():
+    import json
+    from app.routers.pages_router import resolve, SITEMAP_SECTIONS
+
+    base = "https://graham-analyzer.ru"
+    page = resolve(None, "")
+    out = render(INDEX, page, base + "/", base)
+    assert "<title>Graham Analyzer — Анализ и оценка российских акций по методу Грэма</title>" in out
+    graph = json.loads(out.split('<script type="application/ld+json">')[1].split('</script>')[0])
+    site, publisher = graph["@graph"]
+    assert site["@type"] == "WebSite" and site["name"] == publisher["name"] == "Graham Analyzer"
+    assert publisher["@type"] == "Organization" and site["publisher"]["@id"] == publisher["@id"]
+    assert site["url"] == base + "/" and publisher["logo"] == base + "/logo512.png"
+    assert "about" in SITEMAP_SECTIONS
+    for slug in SITEMAP_SECTIONS:
+        if slug:
+            assert f'href="/{slug}"' in out
+    about = render(INDEX, resolve(None, "about"), base + "/about", base)
+    assert "noindex" not in about and "application/ld+json" not in about
+    assert 'href="/valuation"' in about
+
+
+def test_catalog_links_to_company_without_javascript():
+    from unittest.mock import Mock
+    from app.routers.pages_router import resolve
+
+    db = Mock()
+    db.query.return_value.order_by.return_value = [(171, "ЛУКОЙЛ", "LKOH")]
+    assert ("/company/171", "ЛУКОЙЛ (LKOH)") in resolve(db, "companies").links

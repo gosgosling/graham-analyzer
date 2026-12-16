@@ -30,6 +30,7 @@ export default function SiteFooter() {
           <nav className="site-footer-links" aria-label="Ссылки в подвале">
             <div>
               <span className="site-footer-heading">Проект</span>
+              <Link to="/about">О проекте и методологии</Link>
               <Link to="/valuation">Как считается стоимость</Link>
               <Link to="/screen">Скринер</Link>
               <a href={GITHUB} target="_blank" rel="noreferrer">Исходный код на GitHub</a>
