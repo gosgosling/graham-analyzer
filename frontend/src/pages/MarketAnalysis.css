@@ -1,0 +1,14 @@
+.mo-analysis { line-height: 1.55; }
+.mo-analysis .ma-lead { max-width: 830px; margin: 0 0 24px; font-size: 1.08rem; }
+.mo-analysis details { border-top: 1px solid var(--color-border-default); }
+.mo-analysis details[open] { padding-bottom: 20px; }
+.mo-analysis summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 500; padding: 16px 0; list-style: none; }
+.mo-analysis summary::-webkit-details-marker { display: none; }
+.mo-analysis summary::after { content: '+'; color: var(--mo-accent); font-size: 1.4rem; line-height: 1; }
+.mo-analysis details[open] summary::after { content: '−'; }
+.mo-analysis .mo-table { min-width: max-content; }
+.mo-analysis .mo-table th:first-child { width: auto; text-align: left; padding-left: 0; }
+.mo-analysis .mo-table td, .mo-analysis .mo-table th { padding-right: 12px; }
+.mo-analysis label { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 10px 12px 0; }
+.mo-analysis select, .mo-analysis button { font: inherit; color: inherit; background: var(--color-bg-base); border: 1px solid var(--color-border-strong); padding: 4px 10px; border-radius: 5px; cursor: pointer; }
+.mo-analysis input { accent-color: var(--mo-accent); }

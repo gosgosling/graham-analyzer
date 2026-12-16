@@ -163,7 +163,33 @@ export interface IndexToday {
   duration_days: number | null;
 }
 
+export interface MarketCycle {
+  length: number;
+  count: number;
+  sales_count: number;
+  equity_count: number;
+  pe: number | null;
+  yield_pct: number;
+  live_pct: number;
+  trend: {
+    year: number;
+    profit: number;
+    equity: number | null;
+    revenue: number | null;
+    roe: number | null;
+    losses: number;
+    growing: number | null;
+  }[];
+}
+
 export interface MarketYear {
+  ps?: number | null;
+  ps_count?: number;
+  cycles?: {
+    windows: MarketCycle[];
+    sectors: Record<string, string | null>;
+    profitable: string[];
+  };
   year: number | 'now';
   companies: number;
   /** Капитализация всех ÷ прибыль всех, включая убыточных. */

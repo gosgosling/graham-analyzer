@@ -1441,6 +1441,7 @@
   gap: 10px 16px;
 }
 .ys-controls-main { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ys-controls-main .seg { margin-inline-end: 14px; }
 
 .seg {
   display: inline-flex;
@@ -1468,7 +1469,7 @@
   font-weight: 500;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10);
 }
-[data-theme='dark'] .seg-btn.is-on { background: var(--color-bg-overlay); box-shadow: none; }
+:where([data-theme='dark']) .seg-btn.is-on { background: var(--color-bg-overlay); box-shadow: none; }
 
 .rows-chooser { position: relative; }
 .rows-chooser-btn {

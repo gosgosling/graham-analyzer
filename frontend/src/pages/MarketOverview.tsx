@@ -1,3 +1,4 @@
+import MarketAnalysis from './MarketAnalysis';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -623,6 +624,7 @@ export default function MarketOverview() {
           компании не учтены, поэтому прошлое выглядит чуть лучше, чем было.
         </p>
       </section>
+      <MarketAnalysis data={data} />
     </div>
   );
 }

@@ -110,6 +110,7 @@ interface EarningsChartProps {
  * величины, которых не было. Годы окна подсвечены — из них и сложена оценка.
  */
 function EarningsChart({ points, measure, from, till, trend, average }: EarningsChartProps) {
+  const [active, setActive] = useState<number | null>(null);
   const n = points.length;
   const values = points.map((p) => (p[measure.key] as number | null) ?? null);
   const trendStart = trend && trend.slope !== undefined && trend.first_year !== undefined && trend.last_year !== undefined
@@ -145,7 +146,10 @@ function EarningsChart({ points, measure, from, till, trend, average }: Earnings
           <span key={t} style={{ top: `${(y(t) / H) * 100}%` }}>{ru(t)}</span>
         ))}
       </div>
-      <div className="vt-chart-field">
+      <div className="vt-chart-field" onPointerLeave={() => setActive(null)}
+        onPointerCancel={() => setActive(null)} onKeyDown={e => {
+          if (e.key === 'Escape') setActive(null);
+        }}>
         <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
           role="img" aria-label={`${measure.title} по годам`}
         >
@@ -160,14 +164,12 @@ function EarningsChart({ points, measure, from, till, trend, average }: Earnings
           {values.map((v, i) => (v === null ? null : (
             <rect
               key={points[i].year}
-              className={inWindow(i) ? 'vt-bar vt-bar--window' : 'vt-bar'}
+              className={`vt-bar${inWindow(i) ? ' vt-bar--window' : ''}${active === i ? ' vt-bar--active' : ''}`}
               x={i * 10 + 1.8}
               width={6.4}
               y={y(Math.max(v, 0))}
               height={Math.max(Math.abs(y(v) - y(0)), 0.6)}
-            >
-              <title>{`${label(points[i])}: ${rub(v)}`}</title>
-            </rect>
+            />
           )))}
           {average !== null && firstIdx >= 0 && lastIdx >= 0 && (
             <line className="vt-chart-average" x1={firstIdx * 10} x2={(lastIdx + 1) * 10}
@@ -178,6 +180,27 @@ function EarningsChart({ points, measure, from, till, trend, average }: Earnings
               y1={y(trendStart)} y2={y(trend.value)} vectorEffect="non-scaling-stroke" />
           )}
         </svg>
+        {values.map((v, i) => {
+          if (v === null) return null;
+          const center = ((i + 0.5) / n) * 100;
+          const period = label(points[i]);
+          const amount = rub(v);
+          return (
+            <React.Fragment key={points[i].year}>
+              <button type="button" className="vt-chart-hit"
+                aria-label={`${period}, ${measure.title}, ${amount}`}
+                style={{ left: `${i * 100 / n}%`, width: `${100 / n}%` }}
+                onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}
+                onFocus={() => setActive(i)} onBlur={() => setActive(null)}
+                onClick={() => setActive(i)} />
+              <span aria-hidden className={`vt-chart-tip${active === i ? ' is-active' : ''}`}
+                style={{ left: `clamp(64px, ${center}%, 100% - 64px)`,
+                  top: Math.min(H - 39, y(v) < 44 ? y(v) + 8 : y(v) - 42) }}>
+                <span>{period}</span><strong>{amount}</strong>
+              </span>
+            </React.Fragment>
+          );
+        })}
         {trend && trendTill >= 0 && (
           <span className="vt-chart-mark" style={{ top: `${(y(trend.value) / H) * 100}%` }}>
             {ru(trend.value)}

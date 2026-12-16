@@ -25,6 +25,7 @@ from typing import Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services.analysis.market_cycles import Observation, cycles, sales_ratio
 from app.models.key_rate import KeyRate
 from app.models.key_rate_daily import KeyRateDaily
 from app.models.ofz_yield import OfzYield
@@ -71,14 +72,14 @@ def valuation_by_year(db: Session) -> list[dict]:
     tickers = trustworthy_tickers(db)
     rows = db.execute(text(
         "select extract(year from m.date)::int as y, m.market_cap, m.ltm_net_income, m.equity, "
-        "m.pe_ratio, m.dividend_yield "
+        "m.pe_ratio, m.dividend_yield, m.ltm_revenue, c.ticker, c.sector, c.is_preferred_share "
         "from multipliers m join companies c on c.id = m.company_id "
         "where m.type = 'report_based' and c.ticker = any(:t) "
         "and extract(month from m.date) = 12"
     ), {"t": tickers}).fetchall()
     by_year: dict[int, list] = {}
     for y, *values in rows:
-        by_year.setdefault(int(y), []).append(values)
+        by_year.setdefault(int(y), []).append(Observation(*values))
 
     ofz = OfzSeries.load(db)
     key_rates = {row.year: float(row.avg_rate) for row in db.query(KeyRate)}
@@ -87,12 +88,13 @@ def valuation_by_year(db: Session) -> list[dict]:
     for year in sorted(by_year):
         if year < FIRST_YEAR:
             continue
-        agg = _aggregate(by_year[year])
+        agg = _aggregate([r[:5] for r in by_year[year]])
         if agg is None:
             continue
         ofz_avg = ofz.year_average(year)
         agg.update({
             "year": year,
+            **sales_ratio(by_year[year]),
             "ofz10": ofz_avg,
             "key_rate": key_rates.get(year),
             # Премия акций к облигациям по Грэму: доходность прибыли рынка
@@ -104,18 +106,21 @@ def valuation_by_year(db: Session) -> list[dict]:
 
     current_rows = db.execute(text(
         "select distinct on (m.company_id) m.market_cap, m.ltm_net_income, m.equity, "
-        "m.pe_ratio, m.dividend_yield "
+        "m.pe_ratio, m.dividend_yield, m.ltm_revenue, c.ticker, c.sector, c.is_preferred_share "
         "from multipliers m join companies c on c.id = m.company_id "
         "where m.type = 'current' and c.ticker = any(:t) "
         "order by m.company_id, m.date desc"
     ), {"t": tickers}).fetchall()
-    now = _aggregate(current_rows)
+    current = [Observation(*row) for row in current_rows]
+    now = _aggregate([r[:5] for r in current])
     if now is not None:
         live = month_average(db)
         latest_key = db.query(KeyRateDaily).order_by(KeyRateDaily.date.desc()).first()
         ofz_now = live.value if live else None
         now.update({
             "year": "now",
+            **sales_ratio(current),
+            "cycles": cycles(by_year, current, date.today().year - 1),
             "ofz10": ofz_now,
             "key_rate": float(latest_key.rate) if latest_key else None,
             "premium": round(now["earnings_yield"] - ofz_now, 2) if ofz_now is not None else None,
