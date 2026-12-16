@@ -1,1 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>.bg{fill:#eef1f6}.v{fill:#ea580c}.m{fill:#059669;fill-opacity:.25}.p{fill:#4f46e5}@media (prefers-color-scheme:dark){.bg{fill:#1c222c}.v{fill:#fb923c}.m{fill:#34d399;fill-opacity:.3}.p{fill:#818cf8}}</style><rect class="bg" width="64" height="64" rx="14"/><rect class="v" x="11" y="19" width="42" height="11" rx="5.5"/><rect class="m" x="11" y="35" width="42" height="11" rx="5.5"/><rect class="p" x="11" y="35" width="27" height="11" rx="5.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="27" fill="#171c25"/>
+  <g transform="translate(11.5 10.45) scale(1.05)">
+    <defs>
+      <linearGradient id="fur" x2="0.8" y2="1">
+        <stop stop-color="#fffaf0"/>
+        <stop offset="1" stop-color="#777a82"/>
+      </linearGradient>
+      <linearGradient id="bars" x2="0.3" y2="1">
+        <stop stop-color="#f7cc71"/>
+        <stop offset="1" stop-color="#bd7e0f"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#fur)">
+      <path d="M43 40 26 38Q18 35 16 24Q21 30 27 31Q25 27 26 22Q30 30 36 31Q38 24 32 13Q40 17 44 24Q49 20 49 10Q55 17 52 28L58 27Z"/>
+      <path fill="#fffaf0" d="M35 31 44 24 49 34 39 38 26 38Z" opacity=".52"/>
+      <path d="M24 68 42 46 58 45 76 57 60 69 24 99 31 73Z"/>
+      <path fill="#777a82" d="M31 73 42 84 24 99Z"/>
+      <path fill="#fffaf0" d="M46 51 60 69 42 84Z" opacity=".65"/>
+      <path fill="#fffaf0" d="M46 51 58 45 76 57 60 69Z" opacity=".6"/>
+      <path d="M1 72 2 65 5 61 21 52 26 46 40 40 58 45 46 51 44 58 37 65 17 71 12 76 7 76Z"/>
+      <path fill="#fffaf0" d="M1 72 2 65 5 61 21 52 26 46 40 40 58 45 40 45 29 52 10 65 5 74Z"/>
+      <path fill="#777a82" d="M6 74 17 71 12 76 7 76Z"/>
+      <path fill="#101725" d="M26 53 29 50 35 49 31 52ZM5 72 7 68 9 67Z"/>
+      <path d="M29 47 47 35Q59 27 64 18Q66 9 64 5Q71 10 74 20Q83 12 82 1Q90 8 90 19Q96 14 97 6Q101 13 99 23L84 37 51 40Z"/>
+      <path fill="#fffaf0" d="M29 47 47 35Q59 27 64 18L67 26 74 20Q83 12 82 1Q90 8 90 19L80 26Z"/>
+      <path fill="#777a82" opacity=".55" d="M51 40 80 26 99 23 84 37Z"/>
+    </g>
+    <g>
+      <path fill="url(#bars)" d="M40 95h9v6h-9zM54 88h10v13H54zM69 79h10v22H69zM84 67h12v34H84z"/>
+    </g>
+  </g>
+</svg>
