@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCompanies } from '../services';
 import type { Company } from '../types';
@@ -10,6 +10,7 @@ import { AUTH_KEY, AuthMe, AuthUser, useAuth } from '../hooks/useAdmin';
 import { api } from '../services/companies.api';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { goal, GOALS } from './Metrika';
+import localPage from '../localPage';
 import './SiteHeader.css';
 
 /**
@@ -344,6 +345,11 @@ export default function SiteHeader() {
         <span className="sh-tabs-gap" aria-hidden />
         {link('method', '/valuation', 'Как считается стоимость')}
         {link('thresholds', '/thresholds', 'Отраслевые пороги')}
+        {localPage && (
+          <NavLink reloadDocument to={localPage.path} className={({ isActive }) => `sh-link${isActive ? ' is-on' : ''}`}>
+            {localPage.label}
+          </NavLink>
+        )}
       </nav>
     </header>
   );

@@ -562,3 +562,37 @@ def macro_companies(
     if on > date_type.today() or on < date_type(2014, 1, 1):
         raise HTTPException(status_code=422, detail="Дата снимка — с 2014 года по сегодня")
     return companies_on(db, on)
+
+
+@router.get("/daily-prices", summary="Общая история рублёвых акций за три года")
+@cached_route("market.daily-prices")
+def daily_prices(db: Session = Depends(get_db)) -> dict:
+    """Один набор для всех браузеров. Запрос не содержит состава или дат портфеля."""
+    from datetime import timedelta
+    from app.models.stock_price import StockPrice
+    from app.models.corporate_event import CorporateEvent
+    from app.services.share_splits import normalize_splits
+
+    today = date_type.today()
+    companies = {}
+    for company in db.query(Company).filter(Company.currency.in_(("RUB", "SUR", "rub"))).order_by(
+        Company.api_trade_available_flag.desc().nulls_last(), Company.id
+    ):
+        companies.setdefault(company.ticker, company)
+    items = {c.id: {"sector": c.sector, "prices": [], "splits": []} for c in companies.values()}
+    splits = {}
+    for key, day, value in db.query(CorporateEvent.company_id, CorporateEvent.date, CorporateEvent.value).filter(
+        CorporateEvent.kind == "split", CorporateEvent.value > 0
+    ):
+        splits.setdefault(key, {})[day.isoformat()] = float(value)
+    for c in companies.values():
+        events = splits.setdefault(c.id, {})
+        for event in normalize_splits(c.share_splits):
+            events[event["date"]] = event["ratio"]
+        items[c.id]["splits"] = [{"date": d, "ratio": events[d]} for d in sorted(events)]
+    for key, day, price in db.query(StockPrice.company_id, StockPrice.date, StockPrice.price).filter(
+        StockPrice.date.between(today - timedelta(days=1100), today), StockPrice.price > 0,
+        StockPrice.company_id.in_(list(items)),
+    ).order_by(StockPrice.date).yield_per(5000):
+        items[key]["prices"].append((day.isoformat(), float(price)))
+    return {ticker: items[c.id] for ticker, c in companies.items()}

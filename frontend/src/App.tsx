@@ -25,6 +25,7 @@ import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyEmailChangePage, 
 import { ConsentPage, PrivacyPage } from './pages/LegalPages';
 import { AUTH_PATHS } from './utils/passwordScore';
 import { useTheme } from './contexts/ThemeContext';
+import localPage from './localPage';
 
 /**
  * Прокси Ant Design под текущую тему: переключаем алгоритм
@@ -134,6 +135,7 @@ function App() {
             <Route path="/market" element={<MarketOverview />} />
             <Route path="/economy" element={<EconomyPage />} />
             <Route path="/compare" element={<div className="cv-page"><CompareView /></div>} />
+            {localPage && <Route path={localPage.path} element={<localPage.component />} />}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot" element={<ForgotPage />} />

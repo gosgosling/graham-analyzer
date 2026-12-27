@@ -60,11 +60,14 @@ export default function Metrika() {
   const { pathname, search } = useLocation();
   const { user, checking } = useAuth();
   const previous = useRef<string | null>(null);
+  // Не загружаем сторонний скрипт в документ с локальными отчётами,
+  // в том числе при переходе из портфеля и возврате кнопкой «Назад».
+  const privateDocument = useRef(/^\/portfolio\/*$/i.test(pathname)).current;
   const admin = user?.role === 'admin';
 
   useEffect(() => {
-    counting = Boolean(YM_ID) && !checking && !admin;
-  }, [checking, admin]);
+    counting = Boolean(YM_ID) && !checking && !admin && !privateDocument;
+  }, [checking, admin, privateDocument]);
 
   // Исходный PDF открывается обычной ссылкой из нескольких мест страницы —
   // ловим их одним слушателем, а не в каждом компоненте.
@@ -79,7 +82,7 @@ export default function Metrika() {
   }, []);
 
   useEffect(() => {
-    if (!YM_ID || checking || admin) return;
+    if (!YM_ID || checking || admin || privateDocument || /^\/portfolio\/*$/i.test(pathname)) return;
     load(YM_ID);
     counting = true;
     const url = pathname + search;
@@ -89,6 +92,6 @@ export default function Metrika() {
     });
     routeGoals(url, previous.current).forEach(goal);
     previous.current = url;
-  }, [pathname, search, checking, admin]);
+  }, [pathname, search, checking, admin, privateDocument]);
   return null;
 }

@@ -22,10 +22,7 @@ __pycache__/
 # Локальные копии логотипов компаний (чужие товарные знаки — не в гит)
 /data/
 # Расширение для локального запуска сайта.
-/frontend/src/localPage.ts
 /frontend/src/local-page.local.tsx
-/frontend/src/pages/PortfolioPage.*
-/frontend/src/portfolio/
 /frontend/public/portfolio-logos/
 /backend/app/routers/portfolio_router.py
 /backend/app/services/portfolio/
@@ -64,3 +61,19 @@ backups/postgres/
 **/PROMOTION*.md
 /CLAUDE.md
 /AGENTS.md
+
+# Локальные настройки, архивы релизов, журналы и выгрузки брокера
+.env.*
+!.env.example
+*.bundle
+traffic-*-summary.json
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.ofx
+*.qif
+*.sqlite*
+*.dump
+/frontend/src/portfolio/**/*.json
+/frontend/public/portfolio/

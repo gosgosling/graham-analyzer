@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import localPage from '../localPage';
 
 /**
  * Заголовок вкладки браузера.
@@ -50,7 +51,7 @@ export function RouteTitle() {
   useEffect(() => {
     if (pathname.startsWith('/company/')) return;
     const section = pathname.replace(/\/+$/, '') || '/';
-    setPageTitle(SECTIONS[section]);
+    setPageTitle(section === localPage?.path ? localPage.label : SECTIONS[section]);
   }, [pathname]);
   return null;
 }

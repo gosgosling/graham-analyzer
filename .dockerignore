@@ -7,8 +7,6 @@
 **/.env.*
 /data/
 frontend/src/local-page.local.tsx
-frontend/src/pages/PortfolioPage.*
-frontend/src/portfolio/
 frontend/public/portfolio-logos/
 backend/app/routers/portfolio_router.py
 backend/app/services/portfolio/
@@ -30,3 +28,18 @@ tools/edisclosure-scraper/**/downloads/
 .claude/
 .cursor/
 .vscode/
+
+# Локальные архивы, журналы, выгрузки и кэш
+**/*.bundle
+**/traffic-*-summary.json
+**/*.xlsx
+**/*.xls
+**/*.xlsm
+**/*.csv
+**/*.ofx
+**/*.qif
+**/*.sqlite*
+**/*.dump
+**/.cache/
+frontend/src/portfolio/**/*.json
+frontend/public/portfolio/

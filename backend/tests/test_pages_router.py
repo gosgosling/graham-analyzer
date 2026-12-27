@@ -68,3 +68,9 @@ def test_catalog_links_to_company_without_javascript():
     db = Mock()
     db.query.return_value.order_by.return_value = [(171, "ЛУКОЙЛ", "LKOH")]
     assert ("/company/171", "ЛУКОЙЛ (LKOH)") in resolve(db, "companies").links
+
+
+def test_portfolio_direct_link_is_available_without_indexing():
+    from app.routers.pages_router import resolve
+    page = resolve(None, "portfolio")
+    assert page.status == 200 and page.noindex
