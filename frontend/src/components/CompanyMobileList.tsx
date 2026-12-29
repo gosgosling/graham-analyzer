@@ -123,6 +123,7 @@ export default function CompanyMobileList({ companies }: { companies: Company[] 
           const f = company.id ? facts.get(company.id) : undefined;
           const meta = [
             sector,
+            f?.dividend_note && f.dividend_yield === null ? 'Нет выплат' : null,
             safety?.price != null ? `${ru(safety.price, safety.price < 100 ? 2 : 0)} ₽` : null,
             sort === 'cap' && f?.market_cap != null ? `кап. ${money(f.market_cap)}` : null,
             sort === 'revenue' && f?.revenue != null ? `выручка ${money(f.revenue)}` : null,

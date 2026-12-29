@@ -1,3 +1,4 @@
+import { AdminNotices } from '../components/InvestorNotices';
 import { BrandSettings } from '../components/BrandMark';
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -81,6 +82,8 @@ export default function AdminPage() {
           ))}
         </div>
       </section>
+
+      <AdminNotices />
 
       <BrandSettings />
 

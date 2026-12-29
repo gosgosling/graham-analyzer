@@ -1,3 +1,4 @@
+import { CompanyNotices } from '../components/InvestorNotices';
 import { BrandWatermark } from "../components/BrandMark";
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -14,6 +15,7 @@ import {
 } from '../services';
 import { FinancialReport } from '../types';
 import MultipliersPanel from '../components/MultipliersPanel';
+import { dividendCells } from '../components/DividendCellEditor';
 import PriceChart from '../components/PriceChart';
 import { COMMODITIES_BY_TICKER } from '../utils/commodities';
 import ValuationTab from '../components/ValuationTab';
@@ -533,7 +535,8 @@ const CompanyDetail: React.FC = () => {
 
   const pe = currentMultipliers?.pe_ratio ?? null;
   const pb = currentMultipliers?.pb_ratio ?? null;
-  const dy = currentMultipliers?.dividend_yield ?? null;
+  const ltmDividend = dividendCells(company).ltm;
+  const dy = ltmDividend ? ltmDividend.percent : currentMultipliers?.dividend_yield ?? null;
   const qualityTone = verdict.quality === 'strong' ? 'good' : verdict.quality === 'weak' ? 'bad' : 'neutral';
   const tabbed = (key: CardSection) => `cd-tabbed${mobileSection === key ? ' is-current' : ''}`;
 
@@ -642,7 +645,7 @@ const CompanyDetail: React.FC = () => {
             <span className="cd-stat-value">{pb !== null ? ru(pb, 2) : '—'}</span>
             <span className="cd-stat-sub">по балансу</span>
           </a>
-          <a className="cd-stat" href="#years">
+          <a className="cd-stat" href="#years" title={ltmDividend?.note}>
             <span className="cd-stat-label">Дивиденды</span>
             <span className="cd-stat-value">{dy !== null ? `${ru(dy, 1)}%` : '—'}</span>
             <span className="cd-stat-sub">за 12 мес.</span>
@@ -655,6 +658,7 @@ const CompanyDetail: React.FC = () => {
             <span className="cd-stat-sub">консервативные</span>
           </a>
         </div>
+        <CompanyNotices key={company.id} company={company} admin={isAdmin} />
       </section>
 
       {/* Телефон: панель разделов прилипает к верху, как вкладки в приложении

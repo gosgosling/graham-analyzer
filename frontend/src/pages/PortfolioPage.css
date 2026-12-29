@@ -809,8 +809,54 @@
 .pf-policy details { overflow:auto; margin-top:8px; }
 .pf-policy p { margin:8px 0; }
 
-.pf-privacy { display: grid; gap: 6px; padding: 16px; border-radius: 12px; background: var(--color-bg-secondary, rgba(48,151,115,.09)); }
-.pf-connect input[type=file] { min-width: 0; width: 100%; box-sizing: border-box; }
+.pf-import.ant-modal .ant-modal-container {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: clamp(18px, 5vw, 28px);
+  font-family: var(--font-sans);
+}
+.pf-import.ant-modal .ant-modal-header {
+  background: transparent;
+  border-bottom: 1px solid var(--color-border-default);
+  margin-bottom: 18px;
+  padding: 0 28px 15px 0;
+}
+.pf-import.ant-modal .ant-modal-title {
+  color: var(--color-text-primary);
+  font: 500 1.45rem/1.25 'IBM Plex Serif', Georgia, serif;
+}
+.pf-import .pf-connect { gap: 16px; }
+.pf-import .pf-connect p { line-height: 1.5; }
+.pf-report-intro strong { display: block; margin-bottom: 4px; font-size: .96rem; font-weight: 500; }
+.pf-file-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  position: relative;
+  padding: 14px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-link);
+  font-weight: 500;
+  cursor: pointer;
+}
+.pf-file-choice small { margin-left: auto; font-size: .8rem; color: var(--color-text-secondary); font-weight: 400; }
+.pf-file-choice:hover, .pf-file-choice:focus-within { border-color: var(--brand-accent); }
+.pf-file-choice:focus-within { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.pf-file-choice input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pf-import .pf-connect .pf-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border-top: 1px solid var(--color-border-default);
+  padding-top: 14px;
+  font-size: .8rem;
+}
+.pf-privacy svg { flex: none; margin-top: 2px; }
+.pf-import .pf-connect button.pf-primary { border-color: var(--brand-accent); padding: 9px; }
 .pf-connect input[type=number] { width: 9em; max-width: 100%; }
 
 .pf-sale-tax { margin: 0 0 14px; padding-left: 12px; border-left: 2px solid var(--color-border-default); }

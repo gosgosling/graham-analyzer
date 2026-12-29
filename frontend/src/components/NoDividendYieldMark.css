@@ -1,0 +1,72 @@
+/* Дивиденды не выплачивались: красная заливка только у квадрата (как mult-cell.bad, но без подложки снаружи) */
+.mult-div-none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.mult-div-none:not(.mult-div-none--card) {
+  line-height: 0;
+}
+
+.mult-div-none-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  color: var(--color-error-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  overflow: visible;
+  flex-shrink: 0;
+  z-index: 0;
+}
+
+/* Квадрат рисуем отдельно — не влияет на высоту строки таблицы */
+.mult-div-none-box::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-error-soft);
+  z-index: -1;
+}
+
+.mult-div-none--card .mult-div-none-box::before {
+  content: none;
+  display: none;
+}
+
+/* Слово «нет» вместо крестика — только на телефоне. */
+.mult-div-none-word { display: none; }
+@media (max-width: 760px) {
+  .mult-div-none:not(.mult-div-none--card) { line-height: normal; }
+  .mult-div-none:not(.mult-div-none--card) .mult-div-none-box { display: none; }
+  .mult-div-none-word {
+    display: inline;
+    font-size: 0.85em;
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+  }
+}
+
+
+.mult-div-none { cursor: help; }
+.mult-div-none--inline { margin-inline: 8px 4px; }
+.mult-div-none.mult-div-none--inline .mult-div-none-box { display: inline-flex; }
+.mult-div-none--inline .mult-div-none-word { display: none; }

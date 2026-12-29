@@ -1,0 +1,35 @@
+.investor-notices { position: relative; margin-top: 12px; min-height: 28px; }
+.investor-message {
+  padding: 12px 16px;
+  border-left: 3px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  font-size: .9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.investor-message--warning { border-color: var(--color-warning-text); background: var(--color-warning-soft); }
+.investor-message--warning strong { color: var(--color-warning-text); }
+.investor-message + .investor-message { margin-top: 12px; }
+.investor-message a { color: inherit; text-decoration: underline; }
+.investor-notices:has(.notice-pencil) .investor-message:first-child strong { display: block; padding-right: 28px; }
+.notice-pencil {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-tertiary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.notice-pencil:only-child { top: 0; }
+.notice-pencil:hover, .notice-pencil:focus-visible { color: var(--brand-accent); }
+.notice-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.notice-entry { display: grid; gap: 8px; margin: 14px 0; padding-top: 14px; border-top: 1px solid var(--color-border-default); }
+.notice-entry small { color: var(--color-text-secondary); }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.notice-actions .ant-select { min-width: 175px; }

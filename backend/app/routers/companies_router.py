@@ -1,8 +1,9 @@
 import os
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Path
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from app.schemas.company import DividendCell, InvestorNotices, NoticeMessages
 from app.schemas import Company, CompanyDescriptionUpdate, SectorProfileOption
 from typing import List, Optional
 from app.database import get_db
@@ -235,3 +236,46 @@ def update_company_description(
         raise HTTPException(status_code=404, detail="Company not found")
     return company
 
+
+
+def _edit_notices(db, company_id):
+    company = db.query(CompanyModel).filter(CompanyModel.id == company_id).with_for_update().first()
+    if company is None:
+        raise HTTPException(status_code=404, detail="Компания не найдена")
+    notices = InvestorNotices.model_validate(company.investor_notices or {"messages": []})
+    if notices.dividend_pause:
+        notices.dividend_cells.setdefault("ltm", DividendCell(percent=None, note=notices.dividend_pause))
+        notices.dividend_pause = None
+    return company, notices
+
+
+def _save_notices(db, company, notices):
+    company.investor_notices = (
+        notices.model_dump(mode="json") if notices.messages or notices.dividend_cells else None
+    )
+    db.commit()
+    db.refresh(company)
+    return company
+
+
+@router.put("/{company_id}/investor-notices", response_model=Company)
+def replace_investor_notices(company_id: int, payload: NoticeMessages, db: Session = Depends(get_db)):
+    company, notices = _edit_notices(db, company_id)
+    notices.messages = payload.messages
+    return _save_notices(db, company, notices)
+
+
+class DividendEdit(BaseModel):
+    cell: Optional[DividendCell]
+
+
+@router.put("/{company_id}/dividend-cells/{period}", response_model=Company)
+def edit_dividend_cell(company_id: int, payload: DividendEdit,
+                       period: str = Path(pattern=r"^(ltm|[12][0-9]{3})$"), db: Session = Depends(get_db)):
+    """Исправление только для отображения в карточке. Отчёт и расчёты не меняются."""
+    company, notices = _edit_notices(db, company_id)
+    if payload.cell is None:
+        notices.dividend_cells.pop(period, None)
+    else:
+        notices.dividend_cells[period] = payload.cell
+    return _save_notices(db, company, notices)

@@ -31,6 +31,7 @@ interface Row {
   label: string;
   value: (c: CompareCard) => number | null;
   fmt: (v: number) => string;
+  note?: (c: CompareCard) => string | null | undefined;
   better: Better;
   /** Цвет знака: запас прочности. */
   tone?: boolean;
@@ -39,6 +40,12 @@ interface Row {
   negative?: SignMeaning;
 }
 type Line = Row | { group: string };
+
+function displayValue(row: Row, company: CompareCard, value: number | null) {
+  const note = row.note?.(company);
+  if (value === null) return '—';
+  return note ? <span title={note}>{row.fmt(value)}</span> : row.fmt(value);
+}
 
 function rows(data: CompareOut): Line[] {
   const years = Object.keys(data.companies[0]?.eps_years ?? {}).sort().reverse();
@@ -61,7 +68,7 @@ function rows(data: CompareOut): Line[] {
     { label: 'Цена / прибыль', value: (c) => (c.pe && c.pe > 0 ? c.pe : null), fmt: (v) => ru(v, 1), better: 'min' },
     { label: 'Цена / балансовая стоимость', value: (c) => c.pb, fmt: (v) => ru(v, 2), better: 'min' },
     { label: 'Цена / свободный поток', value: (c) => (c.p_fcf && c.p_fcf > 0 && !c.is_bank ? c.p_fcf : null), fmt: (v) => ru(v, 1), better: 'min' },
-    { label: 'Дивидендная доходность, %', value: (c) => c.dividend_yield, fmt: (v) => ru(v, 1), better: 'max' },
+    { label: 'Дивидендная доходность, %', value: (c) => c.dividend_yield, note: (c) => c.dividend_note, fmt: (v) => ru(v, 1), better: 'max' },
     { label: 'Чистая прибыль / выручка, %', value: (c) => c.net_margin, fmt: (v) => ru(v, 1), better: 'max' },
     { label: 'Прибыль / капитал (ROE), %', value: (c) => c.roe, fmt: (v) => ru(v, 1), better: 'max' },
     { label: 'ROE сверх ключевой ставки, п.п.', value: (c) => c.roe_spread, fmt: (v) => signed(v, 1), better: 'max' },
@@ -140,7 +147,8 @@ function CompareList({ data }: { data: CompareOut }) {
               const v = values[i];
               return {
                 value: v,
-                node: v === null ? '—' : r.fmt(v),
+                node: displayValue(r, data.companies[i], v),
+                explanation: v === null ? undefined : r.note?.(data.companies[i]) ?? undefined,
                 className: [i === best ? 'cv-best' : '', r.tone && v !== null ? (v < 0 ? 'cv-down' : 'cv-up') : '']
                   .join(' ').trim() || undefined,
               };
@@ -314,7 +322,7 @@ export default function CompareView({ showTitle = true }: { showTitle?: boolean 
                             key={data.companies[i].id}
                             className={[i === best ? 'cv-best' : '', r.tone && v !== null ? (v < 0 ? 'cv-down' : 'cv-up') : ''].join(' ').trim() || undefined}
                           >
-                            {v === null ? '—' : r.fmt(v)}
+                            {displayValue(r, data.companies[i], v)}
                           </td>
                         ))}
                       </tr>

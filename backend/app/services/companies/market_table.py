@@ -27,6 +27,7 @@ from typing import Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services.companies.dividend_display import ltm_dividend
 from app.models.company import Company
 
 
@@ -127,8 +128,7 @@ def build(db: Session) -> dict:
             "pb": (None if m is None else
                    (market_cap / eq if repaired and eq and eq > 0 else
                     None if repaired else market(m.pb_ratio))),
-            "dividend_yield": (None if m is None or repaired
-                               else market(m.dividend_yield, inverse=True)),
+            **ltm_dividend(company, None if m is None or repaired else market(m.dividend_yield, inverse=True)),
             "roe": None if m is None else _f(m.roe),
         })
     return {"asof": date.today().isoformat(), "rows": rows}

@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services.companies.dividend_display import ltm_dividend
 from app.models.company import Company
 from app.models.enums import PeriodType
 from app.models.financial_report import FinancialReport
@@ -152,7 +153,7 @@ def company_card(db: Session, company: Company, summary_fn) -> dict:
         "pe": current.get("pe_ratio"),
         "pb": current.get("pb_ratio"),
         "p_fcf": current.get("price_to_fcf"),
-        "dividend_yield": current.get("dividend_yield"),
+        **ltm_dividend(company, current.get("dividend_yield")),
         "net_margin": _axis_value(axes, "profitability", "net_margin"),
         "roe": current.get("roe"),
         "roe_spread": current.get("roe_spread"),

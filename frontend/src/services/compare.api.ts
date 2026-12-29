@@ -23,6 +23,7 @@ export interface CompareCard {
   pb: number | null;
   p_fcf: number | null;
   dividend_yield: number | null;
+  dividend_note?: string | null;
   net_margin: number | null;
   roe: number | null;
   roe_spread: number | null;

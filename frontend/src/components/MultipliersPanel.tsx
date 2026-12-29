@@ -1,3 +1,5 @@
+import NoDividendYieldMark from './NoDividendYieldMark';
+import DividendCellEditor, { dividendCells } from './DividendCellEditor';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -674,26 +676,6 @@ function RoeMetricBadge({
   );
 }
 
-/** Нет дивидендной доходности: выплаты по обыкновенным не указаны или не было выплат */
-/**
- * Что показывать вместо доходности, когда дивиденда за скользящий год нет.
- *
- * Пустая доходность у Лукойла и у М.Видео означает совершенно разное: первый
- * платит семь лет из семи и просто ещё не объявил за текущий период, второй не
- * платил ни разу. Один и тот же прочерк на обоих — потеря главного, что здесь
- * есть. Поэтому состояний три, и различает их привычка компании, а не текущее
- * окно LTM.
- */
-type DividendAbsence = {
-  mark: string;
-  label: string;
-  level: 'warn' | 'bad';
-  /** Короткая строка под значением — на месте порога */
-  threshold: string;
-  /** Развёрнутое пояснение, только по наведению */
-  tip: string;
-};
-
 /**
  * Дивиденда за период нет.
  *
@@ -707,45 +689,6 @@ function hasNoDividend(dps: number | null | undefined): boolean {
   return dps === null || dps === undefined || dps === 0;
 }
 
-
-/** Сколько лет молчания означают, что компания перестала платить. */
-
-
-function NoDividendYieldMark({
-  className = '',
-  absence,
-}: {
-  className?: string;
-  absence?: DividendAbsence;
-}) {
-  const isCard = className.includes('mult-div-none--card');
-  const a = absence;
-  const mark = (
-    <span
-      className={
-        `mult-div-none mult-div-none--wrap mult-cell-tip` +
-        `${a ? ` mult-div-none--${a.level}` : ''}${isCard ? ` ${className}` : ''}`
-      }
-      title={
-        a?.tip ??
-        'Дивиденды по обыкновенным акциям за период не выплачивались или не указаны в отчётах'
-      }
-      aria-label={a?.label ?? 'Дивиденды не выплачивались'}
-    >
-      {(a?.mark ?? '×') !== '' && (
-        <span className="mult-div-none-box" aria-hidden>
-          {a?.mark ?? '×'}
-        </span>
-      )}
-      {/* На телефоне вместо красного квадрата с крестиком — слово: в узкой
-          колонке квадраты подряд громоздились и читались как ошибка. */}
-      {!isCard && <span className="mult-div-none-word" aria-hidden>нет</span>}
-      {isCard && a && <span className="mult-div-none-label">{a.label}</span>}
-    </span>
-  );
-  if (isCard) return mark;
-  return <span className={`mult-cell-center${className ? ` ${className}` : ''}`}>{mark}</span>;
-}
 
 /**
  * Подсказка к доходности, в которой есть разовая часть.
@@ -2183,6 +2126,8 @@ function histColumns({
 interface HistTableProps {
   rows: MultiplierRecord[];
   currentRow?: CurrentMultipliers;
+  overrides: ReturnType<typeof dividendCells>;
+  editDividend?: (period: string) => void;
   profile: SectorProfile;
   /** Тикер представляет привилегированные акции — влияет на отображение Div. Yield */
   isPreferredShare?: boolean;
@@ -2319,7 +2264,9 @@ const HistList: React.FC<{
   sourceOf?: (periodId: string) => string | null;
   /** Группы после таблицы: показатели сегмента банка, биржи или гибрида. */
   extraGroups?: ChipGroup[];
-}> = ({ periods, groupRuns, sourceOf, extraGroups = [] }) => (
+  editDividend?: (period: string) => void;
+  overrides: ReturnType<typeof dividendCells>;
+}> = ({ periods, groupRuns, sourceOf, extraGroups = [], editDividend, overrides }) => (
   <PeriodChipList
     source={sourceOf}
     columns={periods.map((p) => ({ key: p.id, label: p.isLtm ? '12 мес.' : p.label }))}
@@ -2338,7 +2285,13 @@ const HistList: React.FC<{
         cell: (col) => {
           const p = periods.find((x) => x.id === col.key);
           const cell = p?.cells[c.key];
-          return cell ? { ...cell, value: p?.numbers?.[c.key] ?? null } : null;
+          if (!cell || !p) return null;
+          const period = p.isLtm ? 'ltm' : String(p.label);
+          return {
+            ...cell, value: p.numbers?.[c.key] ?? null,
+            onEdit: c.key === 'div' && editDividend ? () => editDividend(period) : undefined,
+            explanation: c.key === 'div' ? overrides[period]?.note : undefined,
+          };
         },
       })),
     })), ...extraGroups]}
@@ -2482,6 +2435,8 @@ function segmentGroup(
 const HistTable: React.FC<HistTableProps> = ({
   rows,
   currentRow,
+  overrides,
+  editDividend,
   profile,
   isPreferredShare = false,
   pctMode,
@@ -2675,6 +2630,33 @@ const HistTable: React.FC<HistTableProps> = ({
     });
   });
 
+  // Год сохраняется независимо от id пересчитанной строки мультипликаторов.
+  const keyOf = (p: Period) => p.isLtm ? 'ltm' : String(p.label);
+  for (const p of periods) {
+    const override = overrides[keyOf(p)];
+    if (!override) continue;
+    const { percent, note } = override;
+    if (percent !== null && pctMode) continue; // изменение дивиденда на акцию берётся из отчётов
+    p.cells.div = {
+      node: percent === null ? <NoDividendYieldMark reason={note} /> : (
+        <span className={`mult-cell mult-cell-tip ${levelFor(profile, 'dy', percent)}`} title={note}>
+          {dec(percent, 2)}%
+        </span>
+      ),
+    };
+    p.numbers.div = percent;
+  }
+  const cellProps = (p: Period, key: HistColKey) => {
+    if (key !== 'div' || !editDividend) return {};
+    return {
+      tabIndex: 0,
+      onClick: (e: React.MouseEvent) => { e.stopPropagation(); editDividend(keyOf(p)); },
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editDividend(keyOf(p)); }
+      },
+    };
+  };
+
   // Годы колонками открываются на свежих: справа LTM и последние годы,
   // ранние — прокруткой влево. На узком экране иначе видно только 2016-й.
   const colsWrapRef = React.useRef<HTMLDivElement | null>(null);
@@ -2730,7 +2712,7 @@ const HistTable: React.FC<HistTableProps> = ({
         return id != null ? reportsById?.get(id) : null;
       },
     )] : [];
-    return <HistList periods={periods} groupRuns={groupRuns} sourceOf={sourceOf} extraGroups={extra} />;
+    return <HistList editDividend={editDividend} overrides={overrides} periods={periods} groupRuns={groupRuns} sourceOf={sourceOf} extraGroups={extra} />;
   }
 
   if (orientation === 'cols') {
@@ -2772,7 +2754,7 @@ const HistTable: React.FC<HistTableProps> = ({
                     {ordered.map((p) => {
                       const cell = p.cells[c.key];
                       return (
-                        <td key={p.id} data-period={p.id} data-col={c.key}
+                        <td key={p.id} data-period={p.id} data-col={c.key} {...cellProps(p, c.key)}
                           className={[cell?.className, p.isLtm ? 'cell-ltm' : ''].filter(Boolean).join(' ') || undefined}>
                           {cell?.node ?? '—'}
                         </td>
@@ -2817,7 +2799,7 @@ const HistTable: React.FC<HistTableProps> = ({
                 const cell = p.cells[c.key];
                 const start = groupRuns.some((g) => g.columns[0].key === c.key);
                 return (
-                  <td key={c.key} data-period={p.id} data-col={c.key}
+                  <td key={c.key} data-period={p.id} data-col={c.key} {...cellProps(p, c.key)}
                     className={[cell?.className, start ? 'col-group-start' : ''].filter(Boolean).join(' ') || undefined}>
                     {cell?.node ?? '—'}
                   </td>
@@ -3032,6 +3014,7 @@ const MultipliersPanel: React.FC<MultipliersPanelProps> = ({ company, reports, o
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { isAdmin } = useAdmin();
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const [editingPeriod, setEditingPeriod] = useState<string | null>(null);
   const [histPctMode, setHistPctMode] = useState(false);
   const queryClient = useQueryClient();
 
@@ -3416,9 +3399,11 @@ const MultipliersPanel: React.FC<MultipliersPanelProps> = ({ company, reports, o
             isHolding={isHolding}
             rows={isPhone ? rows : sheetRows}
             asList={isPhone}
+            editDividend={isAdmin ? setEditingPeriod : undefined}
             segment={segmentKind}
             reportsById={reportsById}
             currentRow={currentData ?? undefined}
+            overrides={dividendCells(company)}
             profile={profile}
             isPreferredShare={!!company.is_preferred_share}
             pctMode={histPctMode}
@@ -3462,6 +3447,7 @@ const MultipliersPanel: React.FC<MultipliersPanelProps> = ({ company, reports, o
             isHolding={isHolding}
             rows={rows}
             currentRow={currentData ?? undefined}
+            overrides={dividendCells(company)}
             profile={profile}
             isPreferredShare={!!company.is_preferred_share}
             pctMode={false}
@@ -3479,6 +3465,8 @@ const MultipliersPanel: React.FC<MultipliersPanelProps> = ({ company, reports, o
         <div className="mult-error">Нет данных: убедитесь, что добавлены финансовые отчёты и задана текущая цена.</div>
       )}
 
+      {isAdmin && editingPeriod && <DividendCellEditor key={companyId} company={company}
+        period={editingPeriod} close={() => setEditingPeriod(null)} />}
       <div className="ys-foot">
         {currentData?.balance_report_date && (
           <p className="ys-note">

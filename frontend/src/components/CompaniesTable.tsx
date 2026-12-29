@@ -1,3 +1,4 @@
+import NoDividendYieldMark from './NoDividendYieldMark';
 import React, { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { CompanyTableRow } from '../services/companies.api';
@@ -71,7 +72,9 @@ const COLUMNS: Column[] = [
   { key: 'pb', label: 'P/B', title: 'Капитализация к капиталу', dir: 'asc',
     value: (r) => (r.pb !== null && r.pb > 0 ? r.pb : null), cell: (r) => ratio(r.pb) },
   { key: 'dividend_yield', label: 'Див. доходн.', title: 'Дивиденды за 12 месяцев к текущей цене', dir: 'desc',
-    value: (r) => r.dividend_yield, cell: (r) => pct(r.dividend_yield) },
+    value: (r) => r.dividend_yield, cell: (r) => r.dividend_note && r.dividend_yield === null
+      ? <NoDividendYieldMark inline reason={r.dividend_note} />
+      : <span title={r.dividend_note ?? undefined}>{pct(r.dividend_yield)}</span> },
   { key: 'roe', label: 'ROE', title: 'Прибыль к капиталу', dir: 'desc',
     value: (r) => r.roe, cell: (r) => pct(r.roe) },
 ];

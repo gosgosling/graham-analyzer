@@ -2,6 +2,8 @@ import axios from 'axios';
 import {
     Security,
     Company,
+    InvestorNotices,
+    DividendCell,
     CompaniesSyncStatus,
     CompaniesSyncResponse,
     SectorProfileOption,
@@ -74,6 +76,7 @@ export interface CompanyTableRow {
     pe: number | null;
     pb: number | null;
     dividend_yield: number | null;
+    dividend_note?: string | null;
     roe: number | null;
 }
 
@@ -171,3 +174,11 @@ export const updateCompanyDescription = async (
     );
     return response.data;
 };
+
+export async function publishNotices(id: number, notices: Pick<InvestorNotices, 'messages'>): Promise<Company> {
+    return (await api.put<Company>(`/companies/${id}/investor-notices`, notices)).data;
+}
+
+export async function publishDividendCell(id: number, period: string, cell: DividendCell | null): Promise<Company> {
+    return (await api.put<Company>(`/companies/${id}/dividend-cells/${period}`, { cell })).data;
+}

@@ -1,12 +1,37 @@
 """Схемы компании: чтение, создание, обновление описания."""
 from datetime import datetime
-from typing import Optional, Union
+from typing import Literal, Optional, Union
 
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_serializer
+
+
+class InvestorMessage(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    kind: Literal["comment", "warning"]
+    text: str = Field(min_length=1, max_length=1500)
+    source: Optional[HttpUrl] = None
+
+
+class DividendCell(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    # Пустое значение означает крест, не нулевую доходность.
+    percent: Optional[float] = Field(ge=0, allow_inf_nan=False)
+    note: str = Field(min_length=1, max_length=500)
+
+
+class NoticeMessages(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    messages: list[InvestorMessage] = Field(max_length=10)
+
+
+class InvestorNotices(NoticeMessages):
+    dividend_pause: Optional[str] = None  # первоначальная отметка PLZL
+    dividend_cells: dict[str, DividendCell] = Field(default_factory=dict)
 
 
 class Company(BaseModel):
     """Схема для компании из Tinkoff Invest API"""
+    investor_notices: Optional[InvestorNotices] = None
     id: Optional[int] = None  # ID из базы данных (может отсутствовать при создании)
     figi: str  # FIGI - уникальный идентификатор инструмента
     ticker: str  # Тикер

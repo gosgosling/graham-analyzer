@@ -44,6 +44,8 @@ class Company(Base):
     brand_logo_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     brand_color: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     
+    investor_notices: Mapped[Optional[dict]] = mapped_column(JSONVariant, nullable=True)
+
     # Прежние тикеры: [{"ticker": "YNDX", "until": "2024-07-07"}, …].
     # ISS хранит котировки под символом, действовавшим в тот день, и связи
     # между старым и новым тикером не даёт — у Яндекса сменился даже ISIN.

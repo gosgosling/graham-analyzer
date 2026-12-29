@@ -27,20 +27,26 @@ export default function PortfolioConnect(props: {
     catch (e) { setError(e instanceof Error ? e.message : 'Не удалось импортировать отчёт.'); }
     finally { setBusy(false); }
   }
-  return <Modal open onCancel={busy ? undefined : props.onClose} closable={!busy} footer={null} title="Подключить портфель" width={530}>
+  return <Modal open onCancel={busy ? undefined : props.onClose} closable={!busy} footer={null} className="pf-import" title="Подключить портфель" width={500} centered>
     <div className="pf-connect">
-      <section className="pf-privacy">
-        <strong>Ваш портфель принадлежит только вам.</strong>
-        <p>Graham Analyzer не требует доступа к брокерскому счёту. Расчёты выполняются на вашем устройстве. Мы не получаем ваши брокерские отчёты, историю сделок и сведения о размере капитала.</p>
-      </section>
-      <label htmlFor="pf-report">Брокерский отчёт Т‑Инвестиций · XLSX до 10 МБ</label>
-      <p>Скачайте один полный отчёт с открытия обычного счёта. Поддерживаются рублёвые акции и фонды. Не используйте отчёты с облигациями, валютой, переводами бумаг или срочными сделками.</p>
-      <input id="pf-report" type="file" accept=".xlsx" disabled={busy} onChange={event=>{
-        const file=event.target.files?.[0];
-        event.target.value='';
-        setReport(undefined);
-        if (file) void run(async()=>setReport(await readReport(file)));
-      }}/>
+      <div className="pf-report-intro">
+        <strong>Брокерский отчёт Т‑Инвестиций</strong>
+        <p>Выберите один отчёт за весь период с открытия обычного счёта.</p>
+      </div>
+      <label className="pf-file-choice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>
+        </svg>
+        {report ? 'Выбрать другой отчёт' : 'Выбрать файл'}
+        <small>XLSX · до 10 МБ</small>
+        <input aria-label="Брокерский отчёт Т‑Инвестиций" type="file" accept=".xlsx" disabled={busy} onChange={event=>{
+          const file=event.target.files?.[0];
+          event.target.value='';
+          setReport(undefined);
+          if (file) void run(async()=>setReport(await readReport(file)));
+        }}/>
+      </label>
+      {!report && <p>Поддерживаются рублёвые акции и фонды. Отчёты с облигациями, валютой, переводами бумаг или срочными сделками не подходят.</p>}
       {report && <>
         <strong>{dateLabel(report.operations[0].date)} – {dateLabel(report.asOf)} · операций с комиссиями {report.operations.length}</strong>
         {report.notices.map(note=><p key={note}>{note}</p>)}
@@ -53,6 +59,12 @@ export default function PortfolioConnect(props: {
       </>}
       {busy && <p role="status">Обрабатываем отчёт…</p>}
       {error && <p className="pf-error" role="alert">{error}</p>}
+      <p className="pf-privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/>
+        </svg>
+        Файл обрабатывается в браузере. Отчёт и сделки остаются на вашем устройстве.
+      </p>
       {DevBrokerConnect && canUseBrokerEnv() && <button className="pf-button" disabled={busy} onClick={()=>setDev(true)}>Для разработки · подключить через локальный сервер</button>}
     </div>
   </Modal>;

@@ -341,7 +341,19 @@ export interface HoldingNav {
     total_stakes: number;
 }
 
+export interface DividendCell {
+    percent: number | null;
+    note: string;
+}
+
+export interface InvestorNotices {
+    dividend_cells?: Record<string, DividendCell>;
+    messages: { kind: 'comment' | 'warning'; text: string; source: string | null }[];
+    dividend_pause: string | null;
+}
+
 export interface Company {
+    investor_notices?: InvestorNotices | null;
     id?: number;
     figi: string;
     ticker: string;

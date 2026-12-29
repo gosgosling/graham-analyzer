@@ -18,6 +18,8 @@ export interface ChipColumn {
 }
 
 export interface ChipCell {
+  onEdit?: () => void;
+  explanation?: string;
   node: React.ReactNode;
   className?: string;
   /** Число для графика в истории строки; без него история — списком. */
@@ -226,7 +228,7 @@ function ChipItem({ row, groupKey, current, other, isOpen, onToggle, show, sourc
   const cell = row.cell(current);
   return (
     <li className={`hl-item${isOpen ? ' is-open' : ''}${row.sub ? ' hl-item--sub' : ''}`} data-group={groupKey}>
-      <button type="button" className="hl-row" aria-expanded={isOpen} onClick={onToggle}>
+      <button type="button" className="hl-row" aria-expanded={isOpen} onClick={cell?.onEdit ?? onToggle}>
         <span className="hl-name">
           {row.label}{row.tip && <i className="hl-more" aria-hidden>?</i>}
         </span>
@@ -239,7 +241,7 @@ function ChipItem({ row, groupKey, current, other, isOpen, onToggle, show, sourc
       </button>
       {/* Пояснение — здесь же, в раскрытой строке, как в «Критериях»:
           панель снизу экрана закрывала то, к чему относилась. */}
-      {isOpen && row.tip && <p className="hl-note">{row.tip}</p>}
+      {isOpen && (cell?.explanation || row.tip) && <p className="hl-note">{cell?.explanation || row.tip}</p>}
       {isOpen && <ValueNotes key={current.key} target={valueRef} skip={row.tip} />}
       {isOpen && source && (() => {
         const text = source(current.key);

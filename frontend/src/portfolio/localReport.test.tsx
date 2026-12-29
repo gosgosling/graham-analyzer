@@ -47,7 +47,7 @@ it('читает локальную книгу, запрашивает подт�
   const bytes=zipSync({'xl/worksheets/sheet1.xml':strToU8(xml)});
   const onImport=jest.fn().mockResolvedValue(undefined);
   render(<PortfolioConnect onImport={onImport} onClose={jest.fn()}/>);
-  expect(screen.getByText('Ваш портфель принадлежит только вам.')).toBeVisible();
+  expect(screen.getByText(/Отчёт и сделки остаются на вашем устройстве/)).toBeVisible();
   expect(screen.queryByText(/токен/i)).toBeNull();
   fireEvent.change(screen.getByLabelText(/Брокерский отчёт/),{target:{files:[{name:'report.xlsx', size:bytes.length,arrayBuffer:async()=>bytes.buffer}]}});
   const save=await screen.findByText('Импортировать отчёт');
