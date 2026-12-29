@@ -865,3 +865,25 @@ def test_cash_jumps_are_not_called_corrupted():
         {2019: 1.0, 2020: 1.0, 2021: 5.0, 2022: 10.0, 2023: 40.0, 2024: 50.0}))
     assert m.value > 1000
     assert m.suspect is None
+
+
+def test_passport_prices_use_same_calculation_as_company_header(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from app.services.analysis import multiplier_service
+
+    db = MagicMock()
+    db.query.return_value.join.return_value.filter.return_value.order_by.return_value.all.return_value = []
+    db.query.return_value.filter.return_value.order_by.return_value.first.return_value = FakeLive(
+        price_used=1093.8, pb_ratio=4.11,
+    )
+    company = SimpleNamespace(id=84, company_type="industrial")
+    monkeypatch.setattr(screen_axes, "load_points", lambda db, company_id, **kwargs: points())
+    monkeypatch.setattr(multiplier_service, "calculate_current_multipliers",
+                        lambda db, company_id: dict(price_used=780.6, pb_ratio=2.93, dividend_yield=20.96))
+
+    axes = {axis.key: axis for axis in screen_axes.load(db, company)}
+    price = axes["price"]
+    assert price.metric("pb").value == 2.93
+    assert price.metric("pe_average").value == pytest.approx(780.6 / 180)
+    assert price.metric("pe_pb").value == pytest.approx(780.6 / 180 * 2.93)

@@ -1016,7 +1016,24 @@ def analyze(
 # ── Загрузка ряда из базы ──────────────────────────────────────────────────
 
 
-def load_points(db, company_id: int, separate_cash: bool = False) -> list:
+def load_report_rows(db, company_id: int) -> list:
+    """Общий набор отчётов для ряда прибыли и критериев скринера."""
+    from app.models.financial_report import FinancialReport
+    from app.models.multiplier import Multiplier
+
+    return (
+        db.query(Multiplier, FinancialReport)
+        .join(FinancialReport, Multiplier.report_id == FinancialReport.id)
+        .filter(
+            Multiplier.company_id == company_id,
+            Multiplier.type == "report_based",
+        )
+        .order_by(Multiplier.date)
+        .all()
+    )
+
+
+def load_points(db, company_id: int, separate_cash: bool = False, *, rows=None) -> list:
     """Ряд по годам: кэш мультипликаторов плюс отчётная прибыль из отчёта.
 
     Из кэша берутся число акций, капитал и свободный поток — там всё уже
@@ -1034,7 +1051,6 @@ def load_points(db, company_id: int, separate_cash: bool = False) -> list:
     операционной деятельности, а отдача считается на капитал без чистой кассы.
     Включает оценка; свод критериев остаётся на отчётных числах.
     """
-    from app.models.financial_report import FinancialReport
     from app.models.multiplier import Multiplier
     # Та же арифметика перевода, что и во всём кэше: держать вторую копию
     # правила пересчёта валют — верный способ развести их со временем.
@@ -1042,16 +1058,8 @@ def load_points(db, company_id: int, separate_cash: bool = False) -> list:
 
     company_type = _company_type(db, company_id) if separate_cash else None
 
-    rows = (
-        db.query(Multiplier, FinancialReport)
-        .join(FinancialReport, Multiplier.report_id == FinancialReport.id)
-        .filter(
-            Multiplier.company_id == company_id,
-            Multiplier.type == "report_based",
-        )
-        .order_by(Multiplier.date)
-        .all()
-    )
+    if rows is None:
+        rows = load_report_rows(db, company_id)
 
     # Дробление между последним отчётом и сегодняшним днём годовой ряд не
     # видит: все его строки — до события. У Т-Технологий дробление 1:10 прошло

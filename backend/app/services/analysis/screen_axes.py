@@ -44,6 +44,7 @@ from app.utils.per_share import decimals_for
 from app.services.analysis.earning_power import (
     graham_growth,
     load_points,
+    load_report_rows,
     window_average,
 )
 
@@ -1472,33 +1473,21 @@ def load(db, company) -> list:
     квартальный срез, попав в него, молча вытеснил бы годовой — ошибка, которую
     было бы видно только по странным величинам.
     """
-    from app.models.financial_report import FinancialReport
-    from app.models.multiplier import Multiplier
+    from app.models.enums import PeriodType
 
-    points = load_points(db, company.id)
-    rows = (
-        db.query(Multiplier, FinancialReport)
-        .join(FinancialReport, Multiplier.report_id == FinancialReport.id)
-        .filter(
-            Multiplier.company_id == company.id,
-            Multiplier.type == "report_based",
-            FinancialReport.period_type == "ANNUAL",
-        )
-        .order_by(Multiplier.date)
-        .all()
-    )
+    all_rows = load_report_rows(db, company.id)
+    points = load_points(db, company.id, rows=all_rows)
+    rows = [(m, r) for m, r in all_rows if r.period_type == PeriodType.ANNUAL]
     mults = {mult.date.year: mult for mult, _ in rows}
     reports = {mult.date.year: report for mult, report in rows}
 
-    # Свежий срез: тот же кэш, но за последние двенадцать месяцев и по
-    # сегодняшней цене. Именно он отвечает на вопрос «сколько компания
-    # зарабатывает и сколько стоит сейчас».
-    live = (
-        db.query(Multiplier)
-        .filter(Multiplier.company_id == company.id, Multiplier.type == "current")
-        .order_by(Multiplier.date.desc())
-        .first()
-    )
+    # Сохранённый current может месяцами хранить старую котировку.
+    # Используем тот же расчёт, что шапка и строка LTM, без записи в базу.
+    from types import SimpleNamespace
+    from app.services.analysis.multiplier_service import calculate_current_multipliers
+
+    current = calculate_current_multipliers(db, company.id)
+    live = SimpleNamespace(**current) if current else None
 
     is_lender = str(getattr(company, "company_type", "")).upper().endswith("LENDER")
 

@@ -521,7 +521,14 @@ def _flow_to_ltm_payload(flow: Dict[str, Optional[float]]) -> Dict[str, Optional
     }
 
 
-def get_ltm_data(db: Session, company_id: int, as_of: Optional[date] = None) -> Optional[Dict]:
+def _company_reports(db: Session, company_id: int) -> list[FinancialReport]:
+    return db.query(FinancialReport).filter(
+        FinancialReport.company_id == company_id,
+    ).order_by(FinancialReport.report_date.desc(), FinancialReport.id.desc()).all()
+
+
+def get_ltm_data(db: Session, company_id: int, as_of: Optional[date] = None,
+                 *, reports: Optional[list[FinancialReport]] = None) -> Optional[Dict]:
     """
     Вычисляет LTM финансовые данные для компании.
 
@@ -544,9 +551,8 @@ def get_ltm_data(db: Session, company_id: int, as_of: Optional[date] = None) -> 
     # Загруженная строка без даты публикации ещё не задаёт дату доступности:
     # используем общий запасной лаг, а не берём её из будущего.
     as_of = as_of or date.today()
-    reports = db.query(FinancialReport).filter(
-        FinancialReport.company_id == company_id,
-    ).order_by(FinancialReport.report_date.desc(), FinancialReport.id.desc()).all()
+    if reports is None:
+        reports = _company_reports(db, company_id)
     available = [r for r in reports if disclosed_on(r) <= as_of]
     latest = available[0] if available else None
     annual = next((r for r in available if r.period_type == PeriodType.ANNUAL
@@ -559,7 +565,7 @@ def get_ltm_data(db: Session, company_id: int, as_of: Optional[date] = None) -> 
     # Дробления нужны, чтобы привести показатели НА АКЦИЮ к одной шкале:
     # LTM складывает отчёты, часть которых может быть до дробления, а цена
     # в текущем мультипликаторе — уже после.
-    company = db.query(Company).filter(Company.id == company_id).first()
+    company = db.get(Company, company_id)
     splits = _Splits(company_splits(db, company)) if company else None
     if splits is not None:
         splits.current_shares = current_share_count(db, company_id, splits)
@@ -751,11 +757,12 @@ def calculate_current_multipliers(
     Returns:
         Словарь с мультипликаторами или None если данных недостаточно
     """
-    company: Optional[Company] = db.query(Company).filter(Company.id == company_id).first()
+    company: Optional[Company] = db.get(Company, company_id)
     if company is None:
         return None
 
-    ltm = get_ltm_data(db, company_id)
+    reports = _company_reports(db, company_id)
+    ltm = get_ltm_data(db, company_id, reports=reports)
     if ltm is None:
         logger.warning("Нет отчётов для компании id=%d", company_id)
         return None
@@ -783,7 +790,7 @@ def calculate_current_multipliers(
         splits_all = company_splits(db, company)
         seen = [
             float(r.shares_issued or r.shares_outstanding) * shares_factor(splits_all, r.report_date)
-            for r in db.query(FinancialReport).filter(FinancialReport.company_id == company_id)
+            for r in reports
             if (r.shares_issued or r.shares_outstanding) and r.id != balance_report.id
         ]
         today_shares = today_share_count(

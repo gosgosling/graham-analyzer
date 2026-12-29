@@ -86,3 +86,48 @@ def test_parse_oil_rule_by_labels(monkeypatch):
     assert out["M_OG_EXTRA"] == [(date(2026, 8, 1), -3.8), (date(2026, 9, 1), 41.0)]
     assert out["M_OG_BASE"][-1] == (date(2026, 9, 1), 411.4)
     assert out["M_FX_OPS"][-1] == (date(2026, 9, 1), 279.4)
+
+
+def test_credit_with_title_and_latin_m2(monkeypatch):
+    from app.services.market import macro_service
+
+    rows = [{"A": "Приложение"}, {"A": "Темпы", "B": "46266"},
+            {"A": "Денежная  масса M2*", "B": "12.8"}]
+    monkeypatch.setattr(macro_service, "_sheet_rows", lambda *_: rows)
+    assert macro_service.parse_credit(b"")["M_M2"] == [(date(2026, 8, 1), 12.8)]
+
+
+def test_daily_economy_continues_after_oil_error(monkeypatch):
+    from unittest.mock import MagicMock
+    from app import scheduler
+    from app.services.market import macro_service, oil_service
+
+    sessions = MagicMock()
+    update = MagicMock(return_value=4)
+    monkeypatch.setattr(scheduler, "SessionLocal", sessions)
+    monkeypatch.setattr(oil_service, "refresh", MagicMock(side_effect=RuntimeError("oil")))
+    monkeypatch.setattr(macro_service, "refresh", update)
+    scheduler._daily_economy_update()
+    assert sessions.call_count == 2
+    update.assert_called_once()
+
+
+def test_macro_failure_is_scoped_to_one_source_or_series(monkeypatch):
+    from unittest.mock import MagicMock
+    from app.services.market import macro_service as m
+
+    db = MagicMock()
+    points = [(date(2026, 11, 1), 1.)]
+    def failed_minfin():
+        raise RuntimeError("minfin")
+
+    monkeypatch.setattr(m, "fetch_minfin", failed_minfin)
+    monkeypatch.setattr(m, "fetch_cbr", lambda: {"M_RES": points, "M_INFL": points})
+    monkeypatch.setattr(m, "fetch_world_bank", lambda: {"M_GDP": points})
+    monkeypatch.setattr(m, "_CURRENCIES", {})
+    monkeypatch.setattr(m, "ofz_interest", lambda _: None)
+    store = MagicMock(side_effect=[RuntimeError("write"), 1, 1])
+    monkeypatch.setattr(m, "store", store)
+    assert m.refresh(db) == 2
+    db.rollback.assert_called_once()
+    assert [call.args[1] for call in store.call_args_list] == ["M_RES", "M_INFL", "M_GDP"]

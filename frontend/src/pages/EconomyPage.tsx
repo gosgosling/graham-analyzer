@@ -697,11 +697,44 @@ function Summary({ macro, market, on, isToday }: { macro: MacroOut; market: Mark
 
 const money = (n: number) => (Math.abs(n) >= 100 ? ru(n, 0) : formatPerShare(n));
 
+const refreshInterval = 30 * 60 * 1000;
+
+function priceGap(gap: number) {
+  if (gap === 0) return 'на уровне опорной';
+  const size = Math.abs(gap);
+  const label = size < .1 ? 'менее чем на 0,1%' : 'на ' + ru(size, size < 1 ? 1 : 0) + '%';
+  return (gap < 0 ? 'ниже ' : 'выше ') + label;
+}
+
+function SourceDates({macro}: {macro: MacroOut}) {
+  const period = (code: string) => {
+    const date = macro.series[code]?.at(-1)?.[0];
+    if (!date) return 'Нет данных';
+    switch (macro.meta[code].freq) {
+      case 'month': return monthName(date);
+      case 'quarter': return quarterName(date);
+      case 'year': return date.slice(0,4);
+      default: return dotDate(date);
+    }
+  };
+  return <details className="ec-dates">
+    <summary>Последние данные · Бюджет {period('M_BUD_REV')} · Инфляция {period('M_INFL')} · М2 {period('M_M2')}</summary>
+    <p className="mo-note">Загрузка из источников запланирована ежедневно на 19:00 МСК. В таблице показаны последние периоды в базе независимо от выбранной даты снимка.
+      Плановые параметры закона о бюджете вносятся вручную.</p>
+    <div className="ec-table-wrap"><table className="ec-table">
+      <thead><tr><th>Показатель</th><th>Период</th><th>Источник</th></tr></thead>
+      <tbody>{Object.entries(macro.meta).map(([code,meta]) => <tr key={code}>
+        <th scope="row">{meta.label}</th><td>{period(code)}</td><td>{meta.source}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </details>;
+}
+
 function MarketThen({ market, on, isToday }: { market: MarketOverview; on: string; isToday: boolean }) {
   const { data, isLoading } = useQuery({
     queryKey: ['macro-companies', on],
     queryFn: () => fetchMacroCompanies(on),
-    staleTime: 30 * 60 * 1000,
+    staleTime: refreshInterval, refetchInterval: refreshInterval,
   });
   const [all, setAll] = useState(false);
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -763,7 +796,7 @@ function MarketThen({ market, on, isToday }: { market: MarketOverview; on: strin
           )}
         </div>
         <div className="ec-then-fig">
-          <span className="mo-stat-label">Дешевле опорной</span>
+          <span className="mo-stat-label">Ниже опорной</span>
           <span className="mo-stat-value">{data ? <>{cheaper.length}<small> из {rows.length}</small></> : '…'}</span>
           {!isToday && medCheap !== null && (
             <span className="mo-stat-sub">
@@ -775,6 +808,7 @@ function MarketThen({ market, on, isToday }: { market: MarketOverview; on: strin
         </div>
       </div>
 
+      <p className="mo-note">Отклонение от опорной показывает только разницу цен. Большая скидка может отражать падение прибыли, высокий долг или другие риски бизнеса.</p>
       {isLoading && <div className="mo-state">Считаем оценки на эту дату…</div>}
       {rows.length > 0 && isPhone && (
         <>
@@ -786,8 +820,8 @@ function MarketThen({ market, on, isToday }: { market: MarketOverview; on: strin
                   <Link to={`/company/${r.id}`} className="ec-list-name">{r.name}<span className="ec-ticker">{r.ticker}</span></Link>
                   <span className="ec-list-line">
                     {money(r.price)} ₽ при опорной {money(r.reference)}{' · '}
-                    <b className={gap < 0 ? 'ec-cheap' : 'ec-dear'}>
-                      {gap < 0 ? `дешевле на ${ru(-gap, 0)}%` : `дороже на ${ru(gap, 0)}%`}
+                    <b className="ec-gap">
+                      {priceGap(gap)}
                     </b>
                     {!isToday && r.change !== null && (
                       <>{' · '}с тех пор <b className={r.change >= 0 ? 'mo-up' : 'mo-down'}>{signed(r.change, 0)}%</b></>
@@ -828,8 +862,8 @@ function MarketThen({ market, on, isToday }: { market: MarketOverview; on: strin
                     </th>
                     <td>{money(r.price)}</td>
                     <td title={r.basis ? `по ${r.basis.replace('отчёт', 'отчёту')}` : undefined}>{money(r.reference)}</td>
-                    <td className={gap < 0 ? 'ec-cheap' : 'ec-dear'}>
-                      {gap < 0 ? `дешевле на ${ru(-gap, 0)}%` : r.price >= r.reference * 2 ? `дороже в ${ru(r.price / r.reference, 1)} раза` : `дороже на ${ru(gap, 0)}%`}
+                    <td className="ec-gap">
+                      {priceGap(gap)}
                     </td>
                     {!isToday && <td>{r.price_now !== null ? money(r.price_now) : '—'}</td>}
                     {!isToday && (
@@ -851,11 +885,9 @@ function MarketThen({ market, on, isToday }: { market: MarketOverview; on: strin
       )}
       {data && rows.length === 0 && <div className="mo-state">На эту дату оценок нет: отчётов за прошлые годы в базе не хватает.</div>}
       <p className="mo-note">
-        Компании с проверенными отчётами, у которых на эту дату была цена и хватало истории для оценки, —
-        только те, что торгуются до сих пор: ушедшие с биржи в выборку не попали, и прошлое из-за этого
-        выглядит лучше, чем было. Цена приведена к нынешнему числу акций; изменение — без дивидендов. Выборка
-        небольшая: одна-две компании заметно сдвигают среднее, поэтому рядом — медиана. Это история, а не
-        совет: дешевизна относительно опорной — запас прочности, а не обещание роста.
+        В выборке компании с проверенной отчётностью и достаточной историей для оценки на выбранную дату.
+        Ушедшие с биржи компании исключены, поэтому прошлое может выглядеть лучше.
+        Цены приведены к текущему числу акций. Изменение цены не учитывает дивиденды.
       </p>
     </section>
   );
@@ -937,8 +969,8 @@ export default function EconomyPage() {
     setParams(next, { replace: true });
   };
 
-  const { data: macro, isLoading, error } = useQuery({ queryKey: ['macro'], queryFn: fetchMacro, staleTime: 30 * 60 * 1000 });
-  const { data: market } = useQuery({ queryKey: ['market-overview'], queryFn: fetchMarketOverview, staleTime: 30 * 60 * 1000 });
+  const { data: macro, isLoading, error } = useQuery({ queryKey: ['macro'], queryFn: fetchMacro, staleTime: refreshInterval, refetchInterval: refreshInterval });
+  const { data: market } = useQuery({ queryKey: ['market-overview'], queryFn: fetchMarketOverview, staleTime: refreshInterval, refetchInterval: refreshInterval });
 
   const till = isToday || after ? null : on;
   const end = till ?? today;
@@ -1023,7 +1055,7 @@ export default function EconomyPage() {
   }, [macro, colors, cutoff, after]);
 
   if (isLoading) return <div className="mo"><div className="mo-state">Загружаем данные экономики…</div></div>;
-  if (error || !macro || !views) return <div className="mo"><div className="mo-state">Не удалось загрузить данные экономики.</div></div>;
+  if (!macro || !views) return <div className="mo"><div className="mo-state">Не удалось загрузить данные экономики.</div></div>;
 
   const s = macro.series;
   const gdpW = gdpWindow(s.M_GDP);
@@ -1086,9 +1118,11 @@ export default function EconomyPage() {
               тогда, а ниже будет видно, что было с рынком и какие компании стоили дешевле своей оценки.
             </p>
           </div>
-          <span className="mo-asof">данные на {dotDate(macro.as_of)}</span>
+          <span className="mo-asof">сводка от {dotDate(macro.as_of)}</span>
         </div>
 
+        {error && <p role="alert">Обновить сводку не удалось. Показаны ранее загруженные данные.</p>}
+        <SourceDates macro={macro} />
         <div className="ec-snap" role="group" aria-label="Снимок на дату">
           <span className="ec-snap-label">Снимок:</span>
           <button type="button" className={isToday ? 'ec-chip is-on' : 'ec-chip'} onClick={() => setOn(null)}>сейчас</button>

@@ -288,8 +288,10 @@ def fetch_minfin() -> dict[str, list[tuple[date, float]]]:
     for page, pattern, parse in jobs:
         try:
             link = _link(_MINFIN + page, pattern, _MINFIN)
-            if link:
-                out.update(parse(_get(link, timeout=90).content))
+            if not link:
+                logger.warning("Минфин: нет ссылки на таблицу %s", page)
+                continue
+            out.update(parse(_get(link, timeout=90).content))
         except Exception as exc:  # noqa: BLE001 — сеть или формат: остальное грузим
             logger.warning("Минфин %s не загрузился: %s", page, exc)
 
@@ -444,7 +446,12 @@ def parse_credit(content: bytes) -> dict[str, list[tuple[date, float]]]:
     """Лист «YOY» таблицы «Денежные агрегаты и кредит экономике»: годовые
     темпы, % — на 1-е число месяца; точка ставится на прошлый месяц."""
     rows = _sheet_rows(content, "YOY")
-    header = rows[0]
+    # Перед датами могут появиться заголовок и пояснения к таблице.
+    header_idx = next((i for i, row in enumerate(rows)
+                       if any(_month_of(v) for col, v in row.items() if col != "A")), None)
+    if header_idx is None:
+        raise ValueError("ЦБ: на листе YOY отсутствуют даты")
+    header = rows[header_idx]
     months: dict[str, date] = {}
     for col, text in header.items():
         month = _month_of(text)
@@ -458,9 +465,9 @@ def parse_credit(content: bytes) -> dict[str, list[tuple[date, float]]]:
         "денежная масса м2": "M_M2",
     }
     out: dict[str, list[tuple[date, float]]] = {}
-    for row in rows[1:]:
-        name = row.get("A", "").strip().lower()
-        code = wanted.get(name)
+    for row in rows[header_idx + 1:]:
+        name = " ".join(row.get("A", "").lower().split()).replace("m2", "м2")
+        code = wanted.get(name.rstrip("* "))
         if code and code not in out:
             out[code] = sorted((m, v) for col, m in months.items() if (v := _number(row.get(col))) is not None)
     return out
@@ -527,7 +534,10 @@ def fetch_cbr() -> dict[str, list[tuple[date, float]]]:
     ]
     for name, job in jobs:
         try:
-            out.update(job())
+            parsed = job()
+            if not any(parsed.values()):
+                logger.warning("ЦБ, %s: источник не вернул значений", name)
+            out.update(parsed)
         except Exception as exc:  # noqa: BLE001
             logger.warning("ЦБ, %s: не загрузилось: %s", name, exc)
     return out
@@ -591,9 +601,22 @@ def refresh(db: Session) -> int:
     Курсы — дневные, их докачиваем с последнего дня."""
     total = 0
     for fetch in (fetch_minfin, fetch_cbr, fetch_world_bank):
-        for code, points in fetch().items():
-            if points:
+        try:
+            data = fetch()
+        except Exception:
+            logger.exception("Экономика: не удалось получить данные %s", fetch.__name__)
+            continue
+        if not any(data.values()):
+            logger.warning("Экономика: нет данных от %s", fetch.__name__)
+        for code, points in data.items():
+            if not points:
+                logger.warning("Экономика: пустой ряд %s", code)
+                continue
+            try:
                 total += store(db, code, _rows(points))
+            except Exception:
+                db.rollback()
+                logger.exception("Экономика: не удалось записать %s", code)
     for code, cbr_id in _CURRENCIES.items():
         last = db.query(func.max(MarketIndexValue.date)).filter(MarketIndexValue.code == code).scalar()
         since = FIRST_DAY if last is None else last - timedelta(days=7)

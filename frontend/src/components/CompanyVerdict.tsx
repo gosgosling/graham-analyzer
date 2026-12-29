@@ -111,6 +111,10 @@ function priceCase(signal: SafetySignal | undefined, margin: number | null): Pri
 type Quality = 'strong' | 'weak' | 'unknown';
 
 function headline(quality: Quality, price: PriceCase, margin: number | null): string {
+  // Риск может понизить сигнал до fair даже при большом дисконте.
+  if (price === 'fair' && margin !== null && margin >= 0.15) {
+    return 'Цена ниже опорной оценки, но риски снижают запас прочности';
+  }
   if (price === 'danger') return 'Опасная компания: долг способен стереть владельца';
   // Запас по оценке есть, но рынок годами платит меньше половины баланса —
   // это слово сильнее «дёшево»: сначала выяснить почему.
@@ -203,7 +207,8 @@ export function useCompanyVerdict(companyId: number): VerdictData {
   const { data: passport, isLoading: passportLoading } = useQuery<PassportOut>({
     queryKey: ['screen-passport', companyId],
     queryFn: () => fetchPassport(companyId),
-    staleTime: 5 * 60 * 1000,
+    staleTime: LIVE_PRICE_STALE_MS,
+    refetchInterval: LIVE_PRICE_REFRESH_MS,
     enabled,
   });
 
@@ -254,7 +259,7 @@ export function useCompanyVerdict(companyId: number): VerdictData {
       + `инвестор вправе требовать от неё ${ru(required)}% годовых — и при такой цене денег `
       + `она ${dearer(margin)} дороже опорной оценки.`;
   } else if (margin !== null && price !== null && reference !== null) {
-    lede = pc === 'fair'
+    lede = pc === 'fair' && Math.abs(margin) < 0.05
       ? `Цена ${rub(price)} почти совпадает с опорной оценкой ${rub(reference)}.`
       : margin < 0
         ? `Цена ${rub(price)} ${dearer(margin)} выше опорной оценки ${rub(reference)}.`

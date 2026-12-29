@@ -942,6 +942,15 @@ export default function ValuationTab({ companyId }: { companyId: number }) {
               {band.basis === 'trend' && measureTrend && <span><i className="vt-key-trend" />тенденция → {rub(measureTrend.value)}</span>}
               {measureAverage !== null && <span><i className="vt-key-average" />средняя {rub(measureAverage)}</span>}
             </div>
+            {measure.key === 'eps' && series?.years?.some((y) => y.ltm_label) && (
+              <p className="vt-note">
+                EPS за 12 месяцев на графике учитывает разовые статьи и использует число акций
+                из последнего годового отчёта с поправкой на дробления. В таблице — прибыль
+                без выделенных разовых статей и число акций для текущей капитализации.
+                Если модель оценивает чистую кассу отдельно, она также вычитает из прибыли
+                процентный доход по ней после налога.
+              </p>
+            )}
           </div>
 
           {/* ── Ставка — под графиком, на месте пустого поля ─────────────── */}

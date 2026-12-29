@@ -75,22 +75,11 @@ def _daily_price_update() -> None:
 
         logger.info("Выпуски акций обновлены: %d компаний", refresh_issue_sizes(db))
 
-        # Нефть Brent и курс доллара — для графика нефтяных компаний.
-        from app.services.market.oil_service import refresh as refresh_oil
-
-        logger.info("Нефть и курс обновлены: %d строк", refresh_oil(db))
-
         # Газ, СПГ, удобрения, золото, алмазы — помесячно, для графика
         # сырьевых компаний.
         from app.services.market.commodity_service import refresh as refresh_commodities
 
         logger.info("Сырьё обновлено: %d строк", refresh_commodities(db))
-
-        # Экономика: бюджет и ФНБ (Минфин), инфляция, опрос населения, резервы,
-        # платёжный баланс, курсы евро и юаня (ЦБ), ВВП (Всемирный банк).
-        from app.services.market.macro_service import refresh as refresh_macro
-
-        logger.info("Экономика обновлена: %d строк", refresh_macro(db))
 
         # Логотипы — свои копии вместо CDN Т-Банка; качаются только недостающие.
         from app.models.company import Company
@@ -118,6 +107,19 @@ def _refresh_indices() -> None:
             logger.info("Индексы обновлены: %d строк", refresh_all(db))
     except Exception:
         logger.exception("Не удалось обновить индексы")
+
+
+def _daily_economy_update() -> None:
+    """Обновление макрорядов не зависит от успеха загрузки цен акций."""
+    from app.services.market import macro_service, oil_service
+
+    for source in (oil_service, macro_service):
+        try:
+            with SessionLocal() as db:
+                count = source.refresh(db)
+                logger.info("Экономика, %s: обработано строк %d", source.__name__, count)
+        except Exception:
+            logger.exception("Экономика: сбой загрузки %s", source.__name__)
 
 
 def _intraday_prices() -> None:
@@ -178,6 +180,16 @@ def start_scheduler() -> None:
         CronTrigger(hour=19, minute=0, timezone="Europe/Moscow"),
         id="daily_price_update",
         replace_existing=True,
+    )
+
+    _scheduler.add_job(
+        _daily_economy_update,
+        CronTrigger(hour=19, minute=0, timezone="Europe/Moscow"),
+        id="daily_economy_update",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
     )
 
     # Независимо от загрузки акций: повторяем утром для поздних публикаций.
